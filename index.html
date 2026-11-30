@@ -74,7 +74,7 @@
 
   <!-- 底部固定 App 導覽列（針對 S25 單手大拇指操作設計） -->
   <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
-    <div class="max-w-lg mx-auto px-3 pt-1.5 grid grid-cols-3 gap-1.5">
+    <div class="max-w-lg mx-auto px-2 pt-1.5 grid grid-cols-4 gap-1">
       <button id="navCalendarBtn" onclick="toggleCalendarView()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 active:bg-teal-50 active:text-teal-700 transition">
         <svg class="w-5 h-5 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
@@ -94,6 +94,13 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
         </svg>
         <span id="navScheduleLabel" class="text-[11px] font-semibold">患者排程</span>
+      </button>
+
+      <button id="navRoutineBtn" onclick="toggleRoutineView()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 active:bg-teal-50 active:text-teal-700 transition">
+        <svg class="w-5 h-5 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+        </svg>
+        <span id="navRoutineLabel" class="text-[11px] font-semibold">例行事項</span>
       </button>
     </div>
   </nav>
@@ -342,7 +349,26 @@
           ]
         }
       ],
-      calendarTodos: {}
+      calendarTodos: {},
+      routines: [
+        {
+          id: "rt_op_prep",
+          title: "上刀準備",
+          tasks: [
+            { id: "rtt_1", name: "核對手術同意書與標記", done: false },
+            { id: "rtt_2", name: "確認影像與檢驗報告齊全", done: false },
+            { id: "rtt_3", name: "確認禁食與醫囑", done: false }
+          ]
+        },
+        {
+          id: "rt_ward_round",
+          title: "查房",
+          tasks: [
+            { id: "rtt_4", name: "評估生命徵象與傷口狀況", done: false },
+            { id: "rtt_5", name: "檢視今日檢驗數值變化", done: false }
+          ]
+        }
+      ]
     };
 
     const STORAGE_KEY = 'clinical_checklist_app_v2';
@@ -354,6 +380,7 @@
     let isCalendarView = false;
     let isPatientNoteView = false;
     let isPatientScheduleView = false;
+    let isRoutineView = false;
     let selectedDateStr = '';
     let calendarMonthDate = new Date();
 
@@ -383,33 +410,36 @@
       if (!Array.isArray(data.patients)) data.patients = [];
       if (!Array.isArray(data.templates)) data.templates = [];
       if (!data.calendarTodos || typeof data.calendarTodos !== 'object') data.calendarTodos = {};
+      if (!Array.isArray(data.routines)) data.routines = [];
 
-      data.patients.forEach(p => {
-        if (!p.id) p.id = generateId();
-        if (typeof p.note !== 'string') p.note = '';
-        if (typeof p.fullNote !== 'string') p.fullNote = '';
-        if (!Array.isArray(p.categories)) p.categories = [];
-        p.categories.forEach(cat => {
-          if (!cat.id) cat.id = generateId();
-          if (typeof cat.note !== 'string') cat.note = '';
-          if (!Array.isArray(cat.tasks)) cat.tasks = [];
-
-          const legacyNotes = [];
-          cat.tasks = cat.tasks.map(t => {
-            if (t.note && t.note.trim() !== '') {
-              legacyNotes.push(`${t.name}: ${t.note.trim()}`);
-            }
-            return {
-              id: t.id || generateId(),
-              name: t.name || '未命名項目',
-              done: Boolean(t.done)
-            };
-          });
-          if (legacyNotes.length > 0) {
-            cat.note = cat.note ? `${cat.note}\n${legacyNotes.join('；')}` : legacyNotes.join('；');
-          }
-        });
+      data.routines.forEach(rt => {
+        if (!rt.id) rt.id = generateId();
+        if (typeof rt.title !== 'string') rt.title = '未命名大項目';
+        if (!Array.isArray(rt.tasks)) rt.tasks = [];
+        rt.tasks = rt.tasks.map(t => ({
+          id: t.id || generateId(),
+          name: t.name || '未命名事項',
+          done: Boolean(t.done)
+        }));
       });
+
+      data.patients = data.patients.map(p => ({
+        id: p.id || generateId(),
+        name: p.name || '未命名病患',
+        note: typeof p.note === 'string' ? p.note : '',
+        fullNote: typeof p.fullNote === 'string' ? p.fullNote : '',
+        categories: Array.isArray(p.categories) ? p.categories.map(c => ({
+          id: c.id || generateId(),
+          name: c.name || '未命名分類',
+          note: typeof c.note === 'string' ? c.note : '',
+          tasks: Array.isArray(c.tasks) ? c.tasks.map(t => ({
+            id: t.id || generateId(),
+            name: t.name || '未命名項目',
+            done: Boolean(t.done)
+          })) : []
+        })) : []
+      }));
+
       return data;
     }
 
@@ -467,6 +497,8 @@
         renderPatientNoteMain();
       } else if (isPatientScheduleView) {
         renderPatientScheduleMain();
+      } else if (isRoutineView) {
+        renderRoutineMain();
       } else {
         renderMain();
       }
@@ -514,6 +546,20 @@
           schedLabel.textContent = '患者排程';
         }
       }
+
+      const rtBtn = document.getElementById('navRoutineBtn');
+      const rtLabel = document.getElementById('navRoutineLabel');
+      if (rtBtn && rtLabel) {
+        if (isRoutineView) {
+          rtBtn.classList.add('bg-teal-50', 'text-teal-700');
+          rtBtn.classList.remove('text-slate-600');
+          rtLabel.textContent = '返回檢查';
+        } else {
+          rtBtn.classList.remove('bg-teal-50', 'text-teal-700');
+          rtBtn.classList.add('text-slate-600');
+          rtLabel.textContent = '例行事項';
+        }
+      }
     }
 
     function toggleCalendarView() {
@@ -521,6 +567,7 @@
       if (isCalendarView) {
         isPatientNoteView = false;
         isPatientScheduleView = false;
+        isRoutineView = false;
       }
       isReorderMode = false;
       isEditMode = false;
@@ -532,6 +579,7 @@
       if (isPatientNoteView) {
         isCalendarView = false;
         isPatientScheduleView = false;
+        isRoutineView = false;
       }
       isReorderMode = false;
       isEditMode = false;
@@ -543,184 +591,210 @@
       if (isPatientScheduleView) {
         isCalendarView = false;
         isPatientNoteView = false;
+        isRoutineView = false;
       }
       isReorderMode = false;
       isEditMode = false;
       renderAll();
     }
 
-    // 取得指定患者的日曆排程清單（支援以 patientId 或 patientName 匹配）
-    function getSchedulesForPatient(patient) {
-      if (!patient || !appData.calendarTodos) return [];
-      const results = [];
-      const dateKeys = Object.keys(appData.calendarTodos).sort();
-      dateKeys.forEach(dateKey => {
-        const list = appData.calendarTodos[dateKey] || [];
-        list.forEach(todo => {
-          const matched = (todo.patientId && todo.patientId === patient.id) ||
-                          (!todo.patientId && todo.patientName && todo.patientName === patient.name);
-          if (matched) {
-            results.push({
-              dateKey: dateKey,
-              todo: todo
-            });
-          }
-        });
-      });
-      return results;
-    }
-
-    // 雙向同步切換待辦完成狀態（日曆排程與患者排程共用同一份資料）
-    function toggleSyncedTodo(dateKey, todoId) {
-      const list = appData.calendarTodos[dateKey] || [];
-      const item = list.find(t => t.id === todoId);
-      if (item) {
-        item.done = !item.done;
-        saveData();
-        renderAll();
+    function toggleRoutineView() {
+      isRoutineView = !isRoutineView;
+      if (isRoutineView) {
+        isCalendarView = false;
+        isPatientNoteView = false;
+        isPatientScheduleView = false;
       }
-    }
-
-    // 雙向同步刪除待辦事項
-    function deleteSyncedTodo(dateKey, todoId) {
-      const list = appData.calendarTodos[dateKey] || [];
-      appData.calendarTodos[dateKey] = list.filter(t => t.id !== todoId);
-      if (appData.calendarTodos[dateKey].length === 0) {
-        delete appData.calendarTodos[dateKey];
-      }
-      saveData();
+      isReorderMode = false;
+      isEditMode = false;
       renderAll();
-      showToast('已刪除排程項目');
     }
 
-    // 在「患者排程」頁面直接為目前患者新增指定日期的待辦（同步寫入日曆排程）
-    function addPatientScheduleTodo() {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      const dateInput = document.getElementById('patientScheduleDateInput');
-      const textInput = document.getElementById('patientScheduleTextInput');
-      if (!patient || !dateInput || !textInput) return;
+    // 例行事項：新增大項目（例如：上刀準備、查房）
+    function addRoutineGroup() {
+      const input = document.getElementById('newRoutineTitleInput');
+      if (!input) return;
+      const title = input.value.trim();
+      if (!title) return;
 
-      const dateKey = dateInput.value || selectedDateStr || formatDateKey(new Date());
-      const text = textInput.value.trim();
-      if (!text) return;
-
-      if (!appData.calendarTodos[dateKey]) {
-        appData.calendarTodos[dateKey] = [];
-      }
-
-      appData.calendarTodos[dateKey].push({
+      appData.routines.push({
         id: generateId(),
-        text: text,
-        patientId: patient.id,
-        patientName: patient.name,
-        done: false
+        title: title,
+        tasks: []
       });
-
       saveData();
-      renderAll();
-      showToast(`已新增至 ${dateKey} 排程`);
+      renderRoutineMain();
+      showToast(`已新增「${title}」`);
       setTimeout(() => {
-        const nextInput = document.getElementById('patientScheduleTextInput');
+        const nextInput = document.getElementById('newRoutineTitleInput');
         if (nextInput) nextInput.focus();
       }, 20);
     }
 
-    // 渲染「患者排程」整合視圖（依日期整合該患者的所有待辦與勾選同步）
-    function renderPatientScheduleMain() {
-      const mainEl = document.getElementById('mainContent');
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
+    // 例行事項：刪除大項目
+    function deleteRoutineGroup(routineId) {
+      appData.routines = appData.routines.filter(r => r.id !== routineId);
+      saveData();
+      renderRoutineMain();
+      showToast('已刪除大項目');
+    }
 
-      if (!patient) {
-        mainEl.innerHTML = `
-          <div class="flex flex-col items-center justify-center text-center py-20 px-4">
-            <h2 class="text-lg font-bold text-slate-800 mb-1">尚未選擇病患</h2>
-            <p class="text-sm text-slate-500 mb-5">請先新增或選擇一位病患以查看排程。</p>
-            <button onclick="openAddPatientModal()" class="px-5 py-3 text-base font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-2xl shadow-xs">
-              + 新增第一位病患
-            </button>
-          </div>
-        `;
-        return;
-      }
+    // 例行事項：在指定大項目下新增 To-Do List 項目
+    function addRoutineTask(routineId) {
+      const input = document.getElementById(`routine-task-input-${routineId}`);
+      if (!input) return;
+      const name = input.value.trim();
+      if (!name) return;
 
-      const items = getSchedulesForPatient(patient);
-      const doneCount = items.filter(x => x.todo.done).length;
+      const group = appData.routines.find(r => r.id === routineId);
+      if (!group) return;
 
-      // 依日期分組整合
-      const groupedByDate = {};
-      items.forEach(({ dateKey, todo }) => {
-        if (!groupedByDate[dateKey]) groupedByDate[dateKey] = [];
-        groupedByDate[dateKey].push(todo);
+      group.tasks.push({
+        id: generateId(),
+        name: name,
+        done: false
       });
+      saveData();
+      renderRoutineMain();
+      showToast(`已加入「${name}」`);
+      setTimeout(() => {
+        const nextInput = document.getElementById(`routine-task-input-${routineId}`);
+        if (nextInput) nextInput.focus();
+      }, 20);
+    }
 
-      const sortedDates = Object.keys(groupedByDate).sort();
-      const weekDayNames = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+    // 例行事項：切換勾選狀態
+    function toggleRoutineTask(routineId, taskId) {
+      const group = appData.routines.find(r => r.id === routineId);
+      if (!group) return;
+      const task = group.tasks.find(t => t.id === taskId);
+      if (task) {
+        task.done = !task.done;
+        saveData();
+        renderRoutineMain();
+      }
+    }
 
-      const groupedHtml = sortedDates.length > 0
-        ? `<div class="space-y-3">` + sortedDates.map(dateKey => {
-            const [y, m, d] = dateKey.split('-');
-            const dt = new Date(Number(y), Number(m) - 1, Number(d));
-            const dateLabel = `${Number(m)}/${Number(d)} (${weekDayNames[dt.getDay()]})`;
-            const dayTodos = groupedByDate[dateKey];
-            const dayDone = dayTodos.filter(t => t.done).length;
+    // 例行事項：刪除單一 To-Do 項目
+    function deleteRoutineTask(routineId, taskId) {
+      const group = appData.routines.find(r => r.id === routineId);
+      if (!group) return;
+      group.tasks = group.tasks.filter(t => t.id !== taskId);
+      saveData();
+      renderRoutineMain();
+    }
+
+    // 例行事項：獨立取消該大項目內所有勾選（方便重複使用）
+    function uncheckAllRoutineTasks(routineId) {
+      const group = appData.routines.find(r => r.id === routineId);
+      if (!group) return;
+      group.tasks.forEach(t => {
+        t.done = false;
+      });
+      saveData();
+      renderRoutineMain();
+      showToast(`已取消「${group.title}」全部勾選`);
+    }
+
+    // 渲染「例行事項」畫面
+    function renderRoutineMain() {
+      const mainEl = document.getElementById('mainContent');
+      const groups = appData.routines || [];
+
+      const groupsHtml = groups.length > 0
+        ? `<div class="space-y-4">` + groups.map(group => {
+            const doneCount = group.tasks.filter(t => t.done).length;
+            const tasksHtml = group.tasks.length > 0
+              ? `<div class="space-y-2">` + group.tasks.map(task => `
+                  <div onclick="toggleRoutineTask('${group.id}', '${task.id}')"
+                       class="flex items-center justify-between min-h-[48px] px-3.5 py-2.5 rounded-xl border cursor-pointer select-none transition-all ${
+                         task.done
+                           ? 'bg-teal-50/90 border-teal-400 text-teal-950'
+                           : 'bg-white border-slate-200 active:bg-slate-50 text-slate-800'
+                       }">
+                    <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
+                      <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${
+                        task.done ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'
+                      }">
+                        ${task.done ? `
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                          </svg>
+                        ` : ''}
+                      </div>
+                      <span class="text-base leading-snug break-words ${task.done ? 'line-through text-teal-800/75 font-medium' : 'text-slate-900 font-medium'}">
+                        ${escapeHtml(task.name)}
+                      </span>
+                    </div>
+                    <button type="button"
+                            onclick="event.stopPropagation(); deleteRoutineTask('${group.id}', '${task.id}')"
+                            aria-label="刪除項目"
+                            class="p-2 -mr-1 text-slate-400 active:text-rose-600 active:bg-rose-50 rounded-lg transition shrink-0">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                      </svg>
+                    </button>
+                  </div>
+                `).join('') + `</div>`
+              : `<p class="text-sm text-slate-400 py-2 text-center">尚無待辦項目，請在下方新增</p>`;
 
             return `
-              <div class="rounded-2xl border border-slate-200/90 bg-slate-50/60 p-3 space-y-2">
-                <div class="flex items-center justify-between px-1">
-                  <span class="text-sm font-bold text-teal-800">${dateLabel}</span>
-                  <span class="text-[11px] font-semibold text-slate-500">${dayDone} / ${dayTodos.length} 完成</span>
+              <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(group.title)}</h3>
+                    <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
+                      ${doneCount}/${group.tasks.length}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button"
+                            onclick="uncheckAllRoutineTasks('${group.id}')"
+                            class="px-2.5 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 active:bg-teal-100 border border-teal-200 rounded-xl transition whitespace-nowrap">
+                      全部取消
+                    </button>
+                    <button type="button"
+                            onclick="deleteRoutineGroup('${group.id}')"
+                            aria-label="刪除大項目"
+                            class="p-1.5 text-slate-400 active:text-rose-600 active:bg-rose-50 rounded-lg transition">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                      </svg>
+                    </button>
+                  </div>
                 </div>
-                <div class="space-y-2">
-                  ${dayTodos.map(todo => `
-                    <div onclick="toggleSyncedTodo('${dateKey}', '${todo.id}')"
-                         class="flex items-center justify-between min-h-[48px] px-3.5 py-2.5 rounded-xl border cursor-pointer select-none transition-all ${
-                           todo.done
-                             ? 'bg-teal-50/90 border-teal-400 text-teal-950'
-                             : 'bg-white border-slate-200 active:bg-slate-50 text-slate-800'
-                         }">
-                      <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                        <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${
-                          todo.done ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'
-                        }">
-                          ${todo.done ? `
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                          ` : ''}
-                        </div>
-                        <span class="text-base leading-snug break-words ${todo.done ? 'line-through text-teal-800/75 font-medium' : 'text-slate-900 font-medium'}">
-                          ${escapeHtml(todo.text)}
-                        </span>
-                      </div>
-                      <button type="button"
-                              onclick="event.stopPropagation(); deleteSyncedTodo('${dateKey}', '${todo.id}')"
-                              aria-label="刪除排程"
-                              class="p-2 -mr-1 text-slate-400 active:text-rose-600 active:bg-rose-50 rounded-lg transition shrink-0">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                        </svg>
-                      </button>
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
+
+                ${tasksHtml}
+
+                <form onsubmit="event.preventDefault(); addRoutineTask('${group.id}');" class="pt-2 border-t border-slate-100 flex items-center gap-2">
+                  <input type="text"
+                         id="routine-task-input-${group.id}"
+                         placeholder="新增待辦項目..."
+                         class="flex-1 min-w-0 text-base px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  <button type="submit" class="px-4 py-2.5 text-sm font-semibold text-teal-700 bg-teal-50 active:bg-teal-100 border border-teal-200 rounded-xl transition shrink-0">
+                    + 新增
+                  </button>
+                </form>
+              </section>
             `;
           }).join('') + `</div>`
         : '';
 
       mainEl.innerHTML = `
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-4">
-          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2.5 h-2.5 rounded-full bg-teal-600 shrink-0"></span>
-              <h2 class="text-lg font-bold text-slate-900 truncate">${escapeHtml(patient.name)} 排程</h2>
-            </div>
-            <span class="text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-full shrink-0">
-              ${doneCount} / ${items.length} 完成
-            </span>
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <form onsubmit="event.preventDefault(); addRoutineGroup();" class="flex items-center gap-2">
+              <input type="text"
+                     id="newRoutineTitleInput"
+                     placeholder="新增大項目（如：上刀準備、查房）..."
+                     class="flex-1 min-w-0 text-base px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <button type="submit" class="px-4 py-2.5 text-sm font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-xl transition shadow-xs shrink-0">
+                + 新增
+              </button>
+            </form>
           </div>
 
-          ${groupedHtml}
+          ${groupsHtml}
         </div>
       `;
     }
