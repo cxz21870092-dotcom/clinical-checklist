@@ -7,6 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
   <title>臨床檢驗追蹤 App</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -312,6 +313,16 @@
     let isReorderMode = false;
     let isEditMode = false;
 
+    function collapseAllCategories() {
+      collapsedCategories = {};
+      if (!appData || !Array.isArray(appData.patients)) return;
+      appData.patients.forEach(p => {
+        (p.categories || []).forEach(cat => {
+          collapsedCategories[cat.id] = true;
+        });
+      });
+    }
+
     function generateId() {
       return Math.random().toString(36).substring(2, 10) + 'va44';
     }
@@ -366,6 +377,7 @@
         selectedPatientId = appData.patients[0].id;
       }
 
+      collapseAllCategories();
       renderAll();
     }
 
@@ -935,16 +947,20 @@
       if (tplId) {
         const tpl = appData.templates.find(t => t.id === tplId);
         if (tpl) {
-          newPatient.categories = tpl.categories.map(c => ({
-            id: generateId(),
-            name: c.name,
-            note: c.note || '',
-            tasks: c.tasks.map(t => ({
-              id: generateId(),
-              name: t.name,
-              done: false
-            }))
-          }));
+          newPatient.categories = tpl.categories.map(c => {
+            const catId = generateId();
+            collapsedCategories[catId] = true;
+            return {
+              id: catId,
+              name: c.name,
+              note: c.note || '',
+              tasks: c.tasks.map(t => ({
+                id: generateId(),
+                name: t.name,
+                done: false
+              }))
+            };
+          });
         }
       }
 
@@ -992,16 +1008,20 @@
       const tpl = appData.templates.find(t => t.id === tplId);
       if (!patient || !tpl) return;
 
-      const clonedCategories = tpl.categories.map(c => ({
-        id: generateId(),
-        name: c.name,
-        note: c.note || '',
-        tasks: c.tasks.map(t => ({
-          id: generateId(),
-          name: t.name,
-          done: false
-        }))
-      }));
+      const clonedCategories = tpl.categories.map(c => {
+        const catId = generateId();
+        collapsedCategories[catId] = true;
+        return {
+          id: catId,
+          name: c.name,
+          note: c.note || '',
+          tasks: c.tasks.map(t => ({
+            id: generateId(),
+            name: t.name,
+            done: false
+          }))
+        };
+      });
 
       patient.categories.push(...clonedCategories);
       saveData();
@@ -1097,7 +1117,7 @@
         () => {
           appData = normalizeData(DEFAULT_DATA);
           selectedPatientId = appData.patients[0].id;
-          collapsedCategories = {};
+          collapseAllCategories();
           saveData();
           renderAll();
           showToast('已重置為初始資料');
@@ -1143,7 +1163,7 @@
         }
         appData = normalizeData(parsed);
         selectedPatientId = appData.patients.length > 0 ? appData.patients[0].id : null;
-        collapsedCategories = {};
+        collapseAllCategories();
         saveData();
         closeModal('jsonModal');
         renderAll();
