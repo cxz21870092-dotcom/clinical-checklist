@@ -34,6 +34,20 @@
     .animate-fade-in {
       animation: fadeIn 0.2s ease-out forwards;
     }
+    /* 長按拖曳排序 */
+    .drag-row {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .drag-lifted {
+      position: relative;
+      z-index: 20;
+      transform: scale(1.02);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      border-color: #14b8a6 !important;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-teal-100 selection:text-teal-900 pb-24">
@@ -75,44 +89,57 @@
   <!-- 主內容區 -->
   <main id="mainContainer" class="max-w-lg mx-auto px-4 pt-3.5 space-y-3.5"></main>
 
-  <!-- 底部固定三欄導覽列 -->
+  <!-- 底部固定四欄導覽列 -->
   <footer class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200">
-    <div class="max-w-lg mx-auto px-3 py-2 grid grid-cols-3 gap-2">
+    <div class="max-w-lg mx-auto px-3 py-2 grid grid-cols-4 gap-2">
+      <button type="button"
+              id="labNavBtn"
+              onclick="setView('lab')"
+              class="flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition">
+        <svg class="w-4 h-4 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+        </svg>
+        <span>檢驗清單</span>
+      </button>
+
       <button type="button"
               id="calendarNavBtn"
-              onclick="toggleCalendarView()"
+              onclick="setView('calendar')"
               class="flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition">
         <svg class="w-4 h-4 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
         </svg>
-        <span id="calendarNavLabel">日曆排程</span>
+        <span>日曆排程</span>
       </button>
 
       <button type="button"
               id="patientScheduleNavBtn"
-              onclick="togglePatientScheduleView()"
+              onclick="setView('schedule')"
               class="flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition">
         <svg class="w-4 h-4 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
         </svg>
-        <span id="patientScheduleNavLabel">患者排程</span>
+        <span>患者排程</span>
       </button>
 
       <button type="button"
               id="routineNavBtn"
-              onclick="toggleRoutineView()"
+              onclick="setView('routine')"
               class="flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition">
         <svg class="w-4 h-4 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
         </svg>
-        <span id="routineNavLabel">例行事項</span>
+        <span>例行事項</span>
       </button>
     </div>
   </footer>
 
-  <!-- Toast 提示訊息 -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
-    <div id="toastMessage" class="px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-medium shadow-lg backdrop-blur"></div>
+  <!-- Toast 提示訊息（可附「復原」按鈕） -->
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div class="flex items-center gap-3 pl-4 pr-2 py-2 rounded-full bg-slate-900/90 text-white text-xs font-medium shadow-lg backdrop-blur whitespace-nowrap">
+      <span id="toastMessage"></span>
+      <button type="button" id="toastUndoBtn" onclick="undoLast()" class="hidden px-3 py-1 rounded-full bg-white/15 text-teal-200 font-semibold active:bg-white/25">復原</button>
+    </div>
   </div>
 
   <!-- 通用輸入 / 確認 Modal -->
@@ -184,6 +211,21 @@
         <button type="button" onclick="copySummaryToClipboard()" class="w-full py-3 px-4 rounded-2xl bg-teal-600 text-white font-semibold text-sm active:bg-teal-700 transition">
           複製目前病患檢查進度摘要
         </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportBackupJson()" class="py-2.5 px-3 rounded-2xl bg-slate-100 text-slate-800 hover:bg-slate-200/70 font-semibold text-xs transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            <span>匯出完整備份</span>
+          </button>
+          <button type="button" onclick="triggerImportBackup()" class="py-2.5 px-3 rounded-2xl bg-slate-100 text-slate-800 hover:bg-slate-200/70 font-semibold text-xs transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+            </svg>
+            <span>匯入備份還原</span>
+          </button>
+        </div>
+        <input type="file" id="importBackupFileInput" accept=".json,application/json" class="hidden" onchange="handleImportBackupFile(event)" />
         <button type="button" onclick="resetToDefaultData()" class="w-full py-2.5 px-4 rounded-2xl bg-rose-50 text-rose-600 font-semibold text-xs border border-rose-200/70 active:bg-rose-100 transition">
           重置為預設示範資料
         </button>
@@ -194,6 +236,8 @@
   <script>
     // ==================== 全域狀態與預設資料 ====================
     const STORAGE_KEY = 'clinical_lab_tracker_v2';
+
+    const DEFAULT_QUICK_PHRASES = ['追蹤 CBC', '追蹤 CT 報告', '會診回覆', '追蹤 X-ray 報告', '追蹤抽血報告'];
 
     const DEFAULT_DATA = {
       activePatientId: 'p1',
@@ -274,6 +318,7 @@
         }
       ],
       calendarTodos: {},
+      quickPhrases: DEFAULT_QUICK_PHRASES.slice(),
       routines: [
         {
           id: 'r1',
@@ -298,7 +343,6 @@
 
     let appData = null;
     let isEditMode = false;
-    let isSortMode = false;
     let isCalendarView = false;
     let isPatientScheduleView = false;
     let isPatientNoteView = false;
@@ -307,6 +351,8 @@
     let hideCompletedSchedule = true;
     let lastCalendarTodoPatientId = '';
     let editingTemplateId = null;
+    let undoSnapshot = null;
+    let suppressClickUntil = 0;
 
     let calendarViewYear = new Date().getFullYear();
     let calendarViewMonth = new Date().getMonth();
@@ -386,6 +432,12 @@
         });
       });
 
+      if (!Array.isArray(data.quickPhrases)) {
+        data.quickPhrases = DEFAULT_QUICK_PHRASES.slice();
+      } else {
+        data.quickPhrases = data.quickPhrases.filter(s => typeof s === 'string' && s.trim());
+      }
+
       if (!Array.isArray(data.routines)) {
         data.routines = JSON.parse(JSON.stringify(DEFAULT_DATA.routines));
       }
@@ -430,21 +482,51 @@
       } catch (e) {}
 
       saveData();
+      initDragSort();
       renderAll();
     }
 
-    function showToast(message) {
+    // ==================== Toast 與復原（Undo） ====================
+    function showToast(message, withUndo = false) {
       const toast = document.getElementById('toast');
       const msgEl = document.getElementById('toastMessage');
+      const undoBtn = document.getElementById('toastUndoBtn');
       if (!toast || !msgEl) return;
       msgEl.textContent = message;
+      undoBtn.classList.toggle('hidden', !withUndo);
+      toast.classList.toggle('pointer-events-none', !withUndo);
+      toast.classList.toggle('pointer-events-auto', withUndo);
       toast.classList.remove('opacity-0');
       toast.classList.add('opacity-100');
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => {
         toast.classList.remove('opacity-100');
         toast.classList.add('opacity-0');
-      }, 1800);
+        toast.classList.remove('pointer-events-auto');
+        toast.classList.add('pointer-events-none');
+      }, withUndo ? 5000 : 1800);
+    }
+
+    // 在刪除 / 重置前呼叫，記錄當下完整資料
+    function snapshotForUndo() {
+      try {
+        undoSnapshot = JSON.stringify(appData);
+      } catch (e) {
+        undoSnapshot = null;
+      }
+    }
+
+    function undoLast() {
+      if (!undoSnapshot) return;
+      try {
+        appData = normalizeData(JSON.parse(undoSnapshot));
+      } catch (e) {
+        return;
+      }
+      undoSnapshot = null;
+      saveData();
+      renderAll();
+      showToast('已復原');
     }
 
     function getActivePatient() {
@@ -482,28 +564,35 @@
     }
 
     function updateHeaderNavButtons() {
-      const calBtn = document.getElementById('calendarNavBtn');
-      const schedBtn = document.getElementById('patientScheduleNavBtn');
-      const routineBtn = document.getElementById('routineNavBtn');
-
       const activeClass = 'flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-white bg-teal-600 shadow-xs transition';
       const inactiveClass = 'flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition';
+      const isLabView = !isCalendarView && !isPatientScheduleView && !isRoutineView;
 
-      if (calBtn) {
-        calBtn.className = isCalendarView ? activeClass : inactiveClass;
-        const icon = calBtn.querySelector('svg');
-        if (icon) icon.className = `w-4 h-4 mb-0.5 ${isCalendarView ? 'text-white' : 'text-teal-600'}`;
-      }
-      if (schedBtn) {
-        schedBtn.className = isPatientScheduleView ? activeClass : inactiveClass;
-        const icon = schedBtn.querySelector('svg');
-        if (icon) icon.className = `w-4 h-4 mb-0.5 ${isPatientScheduleView ? 'text-white' : 'text-teal-600'}`;
-      }
-      if (routineBtn) {
-        routineBtn.className = isRoutineView ? activeClass : inactiveClass;
-        const icon = routineBtn.querySelector('svg');
-        if (icon) icon.className = `w-4 h-4 mb-0.5 ${isRoutineView ? 'text-white' : 'text-teal-600'}`;
-      }
+      const states = {
+        labNavBtn: isLabView,
+        calendarNavBtn: isCalendarView,
+        patientScheduleNavBtn: isPatientScheduleView,
+        routineNavBtn: isRoutineView
+      };
+
+      Object.keys(states).forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const on = states[id];
+        btn.className = on ? activeClass : inactiveClass;
+        const icon = btn.querySelector('svg');
+        if (icon) icon.setAttribute('class', `w-4 h-4 mb-0.5 ${on ? 'text-white' : 'text-teal-600'}`);
+      });
+    }
+
+    // 底部導覽列切換：lab（檢驗清單，首頁）/ calendar / schedule / routine
+    function setView(name) {
+      isCalendarView = name === 'calendar';
+      isPatientScheduleView = name === 'schedule';
+      isRoutineView = name === 'routine';
+      isPatientNoteView = false;
+      window.scrollTo(0, 0);
+      renderAll();
     }
 
     function selectPatient(patientId) {
@@ -594,17 +683,13 @@
               套用範本
             </button>
             <button type="button"
-                    onclick="toggleSortMode()"
-                    class="px-2 py-1 rounded-lg border text-[11px] font-medium transition whitespace-nowrap ${isSortMode ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
-              ${isSortMode ? '完成排序' : '排序'}
-            </button>
-            <button type="button"
                     onclick="toggleEditMode()"
                     class="px-2 py-1 rounded-lg border text-[11px] font-medium transition whitespace-nowrap ${isEditMode ? 'bg-rose-50 border-rose-300 text-rose-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
               ${isEditMode ? '完成' : '編輯'}
             </button>
           </div>
         </div>
+        ${patient.categories.length > 0 ? `<p class="text-[11px] text-slate-400 -mt-1.5">長按分類標題或檢驗細項，即可拖曳調整順序</p>` : ''}
       `;
 
       if (patient.categories.length === 0) {
@@ -619,14 +704,15 @@
           </div>
         `;
       } else {
-        patient.categories.forEach((cat, catIdx) => {
+        html += `<div data-drag-list="cats" class="space-y-3.5">`;
+        patient.categories.forEach(cat => {
           const checkedCount = cat.items.filter(i => i.checked).length;
           const totalCount = cat.items.length;
           const isAllDone = totalCount > 0 && checkedCount === totalCount;
 
           html += `
-            <section class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden transition">
-              <div class="px-4 py-3 flex items-center justify-between gap-2 cursor-pointer select-none active:bg-slate-50"
+            <section data-drag-id="${cat.id}" data-drag-kind="cat" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden transition">
+              <div class="cat-header drag-row px-4 py-3 flex items-center justify-between gap-2 cursor-pointer active:bg-slate-50"
                    onclick="toggleCategoryCollapse('${cat.id}')">
                 <div class="flex items-center gap-2 min-w-0">
                   <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${cat.collapsed ? '' : 'rotate-90'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -638,21 +724,7 @@
                   </span>
                 </div>
 
-                <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                  ${isSortMode ? `
-                    <button type="button"
-                            onclick="moveCategory('${cat.id}', -1)"
-                            ${catIdx === 0 ? 'disabled' : ''}
-                            class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-xs font-bold">
-                      ↑
-                    </button>
-                    <button type="button"
-                            onclick="moveCategory('${cat.id}', 1)"
-                            ${catIdx === patient.categories.length - 1 ? 'disabled' : ''}
-                            class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-xs font-bold">
-                      ↓
-                    </button>
-                  ` : ''}
+                <div class="flex items-center gap-1 shrink-0" data-nodrag onclick="event.stopPropagation()">
                   ${isEditMode ? `
                     <button type="button"
                             onclick="openRenameCategoryModal('${cat.id}')"
@@ -670,8 +742,9 @@
 
               ${!cat.collapsed ? `
                 <div class="px-3.5 pb-3.5 pt-1 border-t border-slate-100 space-y-1.5">
-                  ${cat.items.map((item, itemIdx) => `
-                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${item.checked ? 'bg-slate-50/80 border-slate-100' : 'bg-white border-slate-200/70'}">
+                  <div data-drag-list="items:${cat.id}" class="space-y-1.5">
+                  ${cat.items.map(item => `
+                    <div data-drag-id="${item.id}" data-drag-kind="item" class="drag-row flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${item.checked ? 'bg-slate-50/80 border-slate-100' : 'bg-white border-slate-200/70'}">
                       <button type="button"
                               onclick="toggleItemCheck('${cat.id}', '${item.id}')"
                               class="flex items-center gap-3 flex-1 min-w-0 text-left">
@@ -687,21 +760,7 @@
                         </span>
                       </button>
 
-                      <div class="flex items-center gap-1 shrink-0">
-                        ${isSortMode ? `
-                          <button type="button"
-                                  onclick="moveItem('${cat.id}', '${item.id}', -1)"
-                                  ${itemIdx === 0 ? 'disabled' : ''}
-                                  class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-xs">
-                            ↑
-                          </button>
-                          <button type="button"
-                                  onclick="moveItem('${cat.id}', '${item.id}', 1)"
-                                  ${itemIdx === cat.items.length - 1 ? 'disabled' : ''}
-                                  class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-xs">
-                            ↓
-                          </button>
-                        ` : ''}
+                      <div class="flex items-center gap-1 shrink-0" data-nodrag>
                         ${isEditMode ? `
                           <button type="button"
                                   onclick="deleteItem('${cat.id}', '${item.id}')"
@@ -712,6 +771,7 @@
                       </div>
                     </div>
                   `).join('')}
+                  </div>
 
                   <form onsubmit="handleQuickAddItem(event, '${cat.id}')" class="flex items-center gap-2 pt-1.5">
                     <input type="text"
@@ -728,9 +788,132 @@
             </section>
           `;
         });
+        html += `</div>`;
       }
 
       main.innerHTML = html;
+    }
+
+    // ==================== 長按拖曳排序（分類與檢驗細項） ====================
+    const DRAG = { timer: null, active: false, el: null, list: null, pointerId: null, startX: 0, startY: 0, pending: null };
+
+    function initDragSort() {
+      const main = document.getElementById('mainContainer');
+      main.addEventListener('pointerdown', onDragPointerDown);
+      document.addEventListener('pointermove', onDragPointerMove);
+      document.addEventListener('pointerup', onDragPointerUp);
+      document.addEventListener('pointercancel', onDragPointerUp);
+      // 拖曳中禁止頁面捲動（需非 passive 才能 preventDefault）
+      document.addEventListener('touchmove', e => {
+        if (DRAG.active) e.preventDefault();
+      }, { passive: false });
+      document.addEventListener('contextmenu', e => {
+        if (DRAG.active || DRAG.timer) e.preventDefault();
+      });
+    }
+
+    function onDragPointerDown(e) {
+      if (isCalendarView || isPatientScheduleView || isRoutineView || isPatientNoteView) return;
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.target.closest('input, textarea, select, form, [data-nodrag]')) return;
+
+      const el = e.target.closest('[data-drag-id]');
+      if (!el) return;
+      // 分類只能從標題列長按；細項則整列皆可
+      if (el.dataset.dragKind === 'cat' && !e.target.closest('.cat-header')) return;
+
+      clearTimeout(DRAG.timer);
+      DRAG.pending = el;
+      DRAG.pointerId = e.pointerId;
+      DRAG.startX = e.clientX;
+      DRAG.startY = e.clientY;
+      DRAG.timer = setTimeout(() => beginDrag(el), 380);
+    }
+
+    function beginDrag(el) {
+      DRAG.timer = null;
+      if (!el.isConnected) return;
+      DRAG.active = true;
+      DRAG.el = el;
+      DRAG.list = el.parentElement;
+      el.classList.add('drag-lifted');
+      try { DRAG.list.setPointerCapture(DRAG.pointerId); } catch (err) {}
+      try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) {}
+    }
+
+    function onDragPointerMove(e) {
+      if (DRAG.timer) {
+        // 長按尚未成立就移動 → 視為一般捲動，取消
+        if (Math.hypot(e.clientX - DRAG.startX, e.clientY - DRAG.startY) > 8) {
+          clearTimeout(DRAG.timer);
+          DRAG.timer = null;
+        }
+        return;
+      }
+      if (!DRAG.active || !DRAG.el) return;
+      if (e.cancelable) e.preventDefault();
+
+      const y = e.clientY;
+      const siblings = Array.from(DRAG.list.children).filter(c => c !== DRAG.el && c.hasAttribute('data-drag-id'));
+      let target = null;
+      for (const sib of siblings) {
+        const r = sib.getBoundingClientRect();
+        if (y < r.top + r.height / 2) {
+          target = sib;
+          break;
+        }
+      }
+      if (target) {
+        if (DRAG.el.nextElementSibling !== target) DRAG.list.insertBefore(DRAG.el, target);
+      } else if (siblings.length > 0) {
+        const last = siblings[siblings.length - 1];
+        if (last.nextElementSibling !== DRAG.el) last.after(DRAG.el);
+      }
+
+      // 靠近畫面上下緣時自動捲動
+      if (y < 130) window.scrollBy(0, -14);
+      else if (y > window.innerHeight - 110) window.scrollBy(0, 14);
+    }
+
+    function onDragPointerUp() {
+      if (DRAG.timer) {
+        clearTimeout(DRAG.timer);
+        DRAG.timer = null;
+      }
+      if (!DRAG.active) return;
+      const el = DRAG.el;
+      const list = DRAG.list;
+      DRAG.active = false;
+      DRAG.el = null;
+      DRAG.list = null;
+      if (el) el.classList.remove('drag-lifted');
+      suppressClickUntil = Date.now() + 400; // 放開手指後避免誤觸點擊
+      commitDragOrder(list);
+    }
+
+    function reorderById(arr, ids) {
+      const map = new Map(arr.map(x => [x.id, x]));
+      const out = ids.map(id => map.get(id)).filter(Boolean);
+      arr.forEach(x => { if (!out.includes(x)) out.push(x); });
+      return out;
+    }
+
+    function commitDragOrder(list) {
+      const p = getActivePatient();
+      if (!p || !list) return;
+      const ids = Array.from(list.children)
+        .filter(c => c.hasAttribute('data-drag-id'))
+        .map(c => c.dataset.dragId);
+      const kind = list.dataset.dragList || '';
+
+      if (kind === 'cats') {
+        p.categories = reorderById(p.categories, ids);
+      } else if (kind.startsWith('items:')) {
+        const cat = p.categories.find(c => c.id === kind.slice(6));
+        if (cat) cat.items = reorderById(cat.items, ids);
+      }
+      saveData();
+      renderAll();
     }
 
     // ==================== 病患與檢驗分類操作 ====================
@@ -754,6 +937,7 @@
     }
 
     function toggleCategoryCollapse(catId) {
+      if (Date.now() < suppressClickUntil) return;
       const p = getActivePatient();
       const cat = p?.categories.find(c => c.id === catId);
       if (cat) {
@@ -764,6 +948,7 @@
     }
 
     function toggleItemCheck(catId, itemId) {
+      if (Date.now() < suppressClickUntil) return;
       const p = getActivePatient();
       const cat = p?.categories.find(c => c.id === catId);
       const item = cat?.items.find(i => i.id === itemId);
@@ -793,54 +978,27 @@
       const p = getActivePatient();
       const cat = p?.categories.find(c => c.id === catId);
       if (cat) {
+        snapshotForUndo();
         cat.items = cat.items.filter(i => i.id !== itemId);
         saveData();
         renderAll();
+        showToast('已刪除檢驗項目', true);
       }
     }
 
     function toggleEditMode() {
       isEditMode = !isEditMode;
-      if (isEditMode) isSortMode = false;
-      renderAll();
-    }
-
-    function toggleSortMode() {
-      isSortMode = !isSortMode;
-      if (isSortMode) isEditMode = false;
-      renderAll();
-    }
-
-    function moveCategory(catId, dir) {
-      const p = getActivePatient();
-      if (!p) return;
-      const idx = p.categories.findIndex(c => c.id === catId);
-      const target = idx + dir;
-      if (idx < 0 || target < 0 || target >= p.categories.length) return;
-      [p.categories[idx], p.categories[target]] = [p.categories[target], p.categories[idx]];
-      saveData();
-      renderAll();
-    }
-
-    function moveItem(catId, itemId, dir) {
-      const p = getActivePatient();
-      const cat = p?.categories.find(c => c.id === catId);
-      if (!cat) return;
-      const idx = cat.items.findIndex(i => i.id === itemId);
-      const target = idx + dir;
-      if (idx < 0 || target < 0 || target >= cat.items.length) return;
-      [cat.items[idx], cat.items[target]] = [cat.items[target], cat.items[idx]];
-      saveData();
       renderAll();
     }
 
     function deleteCategory(catId) {
       const p = getActivePatient();
       if (!p) return;
+      snapshotForUndo();
       p.categories = p.categories.filter(c => c.id !== catId);
       saveData();
       renderAll();
-      showToast('已刪除分類');
+      showToast('已刪除分類', true);
     }
 
     // ==================== 通用 Modal 操作 ====================
@@ -910,7 +1068,7 @@
       const p = appData.patients.find(item => item.id === patientId);
       if (!p || appData.patients.length <= 1) return;
       openModal('確認刪除病患', `
-        <p class="text-sm text-slate-600">確定要刪除「<span class="font-bold text-slate-900">${escapeHtml(p.name)}</span>」的所有檢驗紀錄與筆記嗎？</p>
+        <p class="text-sm text-slate-600">確定要刪除「<span class="font-bold text-slate-900">${escapeHtml(p.name)}</span>」嗎？此病患的檢驗紀錄、筆記與日曆待辦事項都會一併刪除。</p>
         <div class="grid grid-cols-2 gap-2 pt-2">
           <button type="button" onclick="closeModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">取消</button>
           <button type="button" onclick="executeDeletePatient('${patientId}')" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold">確認刪除</button>
@@ -919,14 +1077,28 @@
     }
 
     function executeDeletePatient(patientId) {
+      snapshotForUndo();
       appData.patients = appData.patients.filter(p => p.id !== patientId);
+
+      // 同步刪除此病患的所有日曆待辦事項
+      Object.keys(appData.calendarTodos).forEach(dateKey => {
+        appData.calendarTodos[dateKey] = (appData.calendarTodos[dateKey] || []).filter(t => t.patientId !== patientId);
+        if (appData.calendarTodos[dateKey].length === 0) {
+          delete appData.calendarTodos[dateKey];
+        }
+      });
+      if (lastCalendarTodoPatientId === patientId) {
+        lastCalendarTodoPatientId = '';
+        try { localStorage.setItem('clinical_last_cal_patient', ''); } catch (e) {}
+      }
+
       if (!appData.patients.some(p => p.id === appData.activePatientId)) {
         appData.activePatientId = appData.patients[0].id;
       }
       saveData();
       closeModal();
       renderAll();
-      showToast('已刪除病患');
+      showToast('已刪除病患及其待辦事項', true);
     }
 
     function openAddCategoryModal() {
@@ -1333,16 +1505,6 @@
     }
 
     // ==================== 日曆排程視圖與日期選擇彈窗 ====================
-    function toggleCalendarView() {
-      isCalendarView = !isCalendarView;
-      if (isCalendarView) {
-        isPatientScheduleView = false;
-        isPatientNoteView = false;
-        isRoutineView = false;
-      }
-      renderAll();
-    }
-
     function shiftSelectedCalendarDate(deltaDays) {
       const [y, m, d] = selectedDateStr.split('-').map(Number);
       const dt = new Date(y, m - 1, d + deltaDays);
@@ -1499,6 +1661,24 @@
         <option value="${p.id}" ${p.id === lastCalendarTodoPatientId ? 'selected' : ''}>${escapeHtml(p.name)}</option>
       `).join('');
 
+      const phrases = appData.quickPhrases || [];
+      const quickPhrasesHtml = (phrases.length > 0 || isCalendarTodoEditMode) ? `
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-semibold text-slate-500">常用片語（點一下直接新增到本日）</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${phrases.map((ph, i) => `
+              <span class="inline-flex items-center rounded-full bg-teal-50 border border-teal-200/70 text-teal-800 text-[11px] font-medium overflow-hidden">
+                <button type="button" onclick="addQuickPhraseTodo(${i})" class="pl-2.5 ${isCalendarTodoEditMode ? 'pr-1' : 'pr-2.5'} py-1.5 active:bg-teal-100">+ ${escapeHtml(ph)}</button>
+                ${isCalendarTodoEditMode ? `<button type="button" onclick="deleteQuickPhrase(${i})" class="pr-2.5 pl-1 py-1.5 text-rose-500 font-bold active:bg-rose-50">×</button>` : ''}
+              </span>
+            `).join('')}
+            ${isCalendarTodoEditMode ? `
+              <button type="button" onclick="openAddQuickPhraseModal()" class="px-2.5 py-1.5 rounded-full border border-dashed border-slate-300 text-slate-500 text-[11px] font-medium active:bg-slate-50">＋ 新增片語</button>
+            ` : ''}
+          </div>
+        </div>
+      ` : '';
+
       main.innerHTML = `
         <!-- 精簡日期小欄位 -->
         <section class="bg-white rounded-2xl p-2.5 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
@@ -1540,14 +1720,16 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-bold text-slate-900">當日臨床待辦</h2>
-              <p class="text-[11px] text-slate-500 mt-0.5">點擊星號可將重要事項置頂</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">點擊星號可將重要事項置頂；編輯模式可修改文字、複製到其他日期</p>
             </div>
             <button type="button"
                     onclick="toggleCalendarTodoEditMode()"
-                    class="px-2.5 py-1 rounded-xl border text-xs font-semibold transition ${isCalendarTodoEditMode ? 'bg-rose-50 border-rose-300 text-rose-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                    class="px-2.5 py-1 rounded-xl border text-xs font-semibold transition shrink-0 ${isCalendarTodoEditMode ? 'bg-rose-50 border-rose-300 text-rose-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
               ${isCalendarTodoEditMode ? '完成編輯' : '編輯'}
             </button>
           </div>
+
+          ${quickPhrasesHtml}
 
           <form onsubmit="addCalendarTodo(event)" class="space-y-2">
             <div class="flex items-center gap-2">
@@ -1611,6 +1793,16 @@
                       </button>
 
                       ${isCalendarTodoEditMode ? `
+                        <button type="button"
+                                onclick="openEditTodoModal('${todo.id}')"
+                                class="px-2 h-8 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-medium">
+                          編輯
+                        </button>
+                        <button type="button"
+                                onclick="openCopyTodoModal('${todo.id}')"
+                                class="px-2 h-8 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-medium">
+                          複製
+                        </button>
                         <button type="button"
                                 onclick="deleteCalendarTodo('${todo.id}')"
                                 class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold">
@@ -1690,23 +1882,151 @@
     function deleteCalendarTodo(todoId) {
       const list = appData.calendarTodos[selectedDateStr];
       if (list) {
+        snapshotForUndo();
         appData.calendarTodos[selectedDateStr] = list.filter(t => t.id !== todoId);
         saveData();
         renderCalendarMain();
+        showToast('已刪除待辦', true);
       }
+    }
+
+    // ---------- 編輯待辦文字 / 指定病患 ----------
+    function openEditTodoModal(todoId) {
+      const item = (appData.calendarTodos[selectedDateStr] || []).find(t => t.id === todoId);
+      if (!item) return;
+      const options = appData.patients.map(p => `
+        <option value="${p.id}" ${p.id === item.patientId ? 'selected' : ''}>${escapeHtml(p.name)}</option>
+      `).join('');
+      openModal('編輯待辦事項', `
+        <form onsubmit="submitEditTodo(event, '${todoId}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">事項內容</label>
+            <input type="text" id="editTodoInput" value="${escapeHtml(item.text)}" required
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">指定病患</label>
+            <select id="editTodoPatient"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:border-teal-500 focus:outline-none">
+              <option value="" ${item.patientId === '' ? 'selected' : ''}>不指定</option>
+              ${options}
+            </select>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white text-sm font-semibold active:bg-teal-700 transition">
+            儲存修改
+          </button>
+        </form>
+      `);
+    }
+
+    function submitEditTodo(e, todoId) {
+      e.preventDefault();
+      const text = document.getElementById('editTodoInput').value.trim();
+      const patientId = document.getElementById('editTodoPatient').value;
+      if (!text) return;
+      const item = (appData.calendarTodos[selectedDateStr] || []).find(t => t.id === todoId);
+      if (item) {
+        item.text = text;
+        item.patientId = patientId;
+        saveData();
+        closeModal();
+        renderCalendarMain();
+        showToast('已更新待辦');
+      }
+    }
+
+    // ---------- 複製待辦到其他日期 ----------
+    function openCopyTodoModal(todoId) {
+      const item = (appData.calendarTodos[selectedDateStr] || []).find(t => t.id === todoId);
+      if (!item) return;
+      const [y, m, d] = selectedDateStr.split('-').map(Number);
+      const tomorrow = formatDateStr(new Date(y, m - 1, d + 1));
+      openModal('複製待辦到其他日期', `
+        <form onsubmit="submitCopyTodo(event, '${todoId}')" class="space-y-3">
+          <div class="p-3 rounded-xl bg-slate-50 text-sm text-slate-700 break-words">${escapeHtml(item.text)}</div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">複製到</label>
+            <input type="date" id="copyTodoDate" value="${tomorrow}" required
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white text-sm font-semibold active:bg-teal-700 transition">
+            複製
+          </button>
+        </form>
+      `);
+    }
+
+    function submitCopyTodo(e, todoId) {
+      e.preventDefault();
+      const dateStr = document.getElementById('copyTodoDate').value;
+      const item = (appData.calendarTodos[selectedDateStr] || []).find(t => t.id === todoId);
+      if (!dateStr || !item) return;
+      if (!appData.calendarTodos[dateStr]) appData.calendarTodos[dateStr] = [];
+      appData.calendarTodos[dateStr].push({
+        id: generateId('td'),
+        text: item.text,
+        checked: false,
+        pinned: false,
+        patientId: item.patientId || ''
+      });
+      saveData();
+      closeModal();
+      renderCalendarMain();
+      showToast(`已複製到 ${dateStr}`);
+    }
+
+    // ---------- 常用片語（快速按鈕） ----------
+    function addQuickPhraseTodo(idx) {
+      const text = (appData.quickPhrases || [])[idx];
+      if (!text) return;
+      const select = document.getElementById('calendarTodoPatientSelect');
+      const patientId = select ? select.value : lastCalendarTodoPatientId;
+      if (!appData.calendarTodos[selectedDateStr]) appData.calendarTodos[selectedDateStr] = [];
+      appData.calendarTodos[selectedDateStr].push({
+        id: generateId('td'),
+        text,
+        checked: false,
+        pinned: false,
+        patientId
+      });
+      saveData();
+      renderCalendarMain();
+      showToast(`已新增：${text}`);
+    }
+
+    function openAddQuickPhraseModal() {
+      openModal('新增常用片語', `
+        <form onsubmit="submitAddQuickPhrase(event)" class="space-y-3">
+          <input type="text" id="newQuickPhraseInput" placeholder="例如：追蹤 Culture 報告" required
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:outline-none" />
+          <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white text-sm font-semibold active:bg-teal-700 transition">
+            新增片語
+          </button>
+        </form>
+      `);
+    }
+
+    function submitAddQuickPhrase(e) {
+      e.preventDefault();
+      const val = document.getElementById('newQuickPhraseInput').value.trim();
+      if (!val) return;
+      if (!appData.quickPhrases.includes(val)) {
+        appData.quickPhrases.push(val);
+        saveData();
+      }
+      closeModal();
+      renderCalendarMain();
+    }
+
+    function deleteQuickPhrase(idx) {
+      snapshotForUndo();
+      appData.quickPhrases.splice(idx, 1);
+      saveData();
+      renderCalendarMain();
+      showToast('已刪除片語', true);
     }
 
     // ==================== 患者排程總覽視圖 ====================
-    function togglePatientScheduleView() {
-      isPatientScheduleView = !isPatientScheduleView;
-      if (isPatientScheduleView) {
-        isCalendarView = false;
-        isPatientNoteView = false;
-        isRoutineView = false;
-      }
-      renderAll();
-    }
-
     function toggleHideCompletedSchedule() {
       hideCompletedSchedule = !hideCompletedSchedule;
       renderPatientScheduleMain();
@@ -1831,16 +2151,6 @@
     }
 
     // ==================== 例行事項視圖 ====================
-    function toggleRoutineView() {
-      isRoutineView = !isRoutineView;
-      if (isRoutineView) {
-        isCalendarView = false;
-        isPatientScheduleView = false;
-        isPatientNoteView = false;
-      }
-      renderAll();
-    }
-
     function renderRoutineMain() {
       const main = document.getElementById('mainContainer');
 
@@ -1968,10 +2278,11 @@
     }
 
     function deleteRoutineGroup(groupId) {
+      snapshotForUndo();
       appData.routines = appData.routines.filter(r => r.id !== groupId);
       saveData();
       renderRoutineMain();
-      showToast('已刪除大項目');
+      showToast('已刪除大項目', true);
     }
 
     function addRoutineItem(e, groupId) {
@@ -2010,9 +2321,11 @@
     function deleteRoutineItem(groupId, itemId) {
       const group = appData.routines.find(r => r.id === groupId);
       if (group) {
+        snapshotForUndo();
         group.items = group.items.filter(i => i.id !== itemId);
         saveData();
         renderRoutineMain();
+        showToast('已刪除細項', true);
       }
     }
 
@@ -2058,12 +2371,130 @@
       closeDataModal();
     }
 
-    function resetToDefaultData() {
-      appData = normalizeData(null);
-      saveData();
+    function exportBackupJson() {
+      try {
+        const jsonStr = JSON.stringify(appData, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateTag = formatDateStr(new Date());
+        a.href = url;
+        a.download = `clinical_tracker_backup_${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已匯出完整備份檔');
+      } catch (e) {
+        showToast('匯出失敗');
+      }
+    }
+
+    function triggerImportBackup() {
       closeDataModal();
+      openModal('貼上 JSON 備份資料', `
+        <form onsubmit="submitPasteJsonBackup(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">請貼上備份的 JSON 內容</label>
+            <textarea id="pasteJsonTextarea"
+                      rows="7"
+                      placeholder='{"patients":[...]}'
+                      required
+                      class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-800 focus:bg-white focus:border-teal-500 focus:outline-none"></textarea>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button type="button"
+                    onclick="openFileImportFromPasteModal()"
+                    class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200/70 text-xs font-semibold transition">
+              改用選擇檔案
+            </button>
+            <button type="submit"
+                    class="flex-1 py-2.5 px-4 rounded-2xl bg-teal-600 text-white text-sm font-semibold active:bg-teal-700 transition">
+              確認匯入還原
+            </button>
+          </div>
+        </form>
+      `);
+    }
+
+    function openFileImportFromPasteModal() {
+      closeModal();
+      const input = document.getElementById('importBackupFileInput');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    }
+
+    function submitPasteJsonBackup(e) {
+      e.preventDefault();
+      const textarea = document.getElementById('pasteJsonTextarea');
+      const rawText = textarea ? textarea.value.trim() : '';
+      if (!rawText) {
+        showToast('請先貼上 JSON 資料');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(rawText);
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.patients)) {
+          showToast('備份資料格式不正確');
+          return;
+        }
+        appData = normalizeData(parsed);
+        saveData();
+        closeModal();
+        renderAll();
+        showToast('已成功匯入並還原資料');
+      } catch (err) {
+        showToast('JSON 格式有誤，請檢查後再試');
+      }
+    }
+
+    function handleImportBackupFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.patients)) {
+            showToast('備份檔格式不正確');
+            return;
+          }
+          appData = normalizeData(parsed);
+          saveData();
+          closeDataModal();
+          renderAll();
+          showToast('已成功匯入並還原資料');
+        } catch (err) {
+          showToast('讀取檔案失敗，請確認為有效 JSON');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // 重置：先跳出確認視窗，確認後才執行（並提供復原）
+    function resetToDefaultData() {
+      closeDataModal();
+      openModal('確認重置資料', `
+        <p class="text-sm text-slate-600 leading-relaxed">
+          這會清除<span class="font-bold text-rose-600">所有病患、檢驗紀錄、筆記、日曆待辦與例行事項</span>，並換回預設示範資料。建議先匯出備份。
+        </p>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">取消</button>
+          <button type="button" onclick="executeResetData()" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold">確認重置</button>
+        </div>
+      `);
+    }
+
+    function executeResetData() {
+      snapshotForUndo();
+      appData = normalizeData(null);
+      lastCalendarTodoPatientId = '';
+      saveData();
+      closeModal();
       renderAll();
-      showToast('已重置為預設資料');
+      showToast('已重置為預設資料', true);
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
