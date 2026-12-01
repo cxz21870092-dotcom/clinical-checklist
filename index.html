@@ -1,23 +1,19 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0d9488">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="manifest" href="manifest.json">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>臨床檢驗追蹤 App</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
-      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f6f8;
       -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: contain;
     }
-    /* 隱藏橫向病患切換列捲軸但保留滑動功能 */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -25,34 +21,45 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    /* 安全區域適配（S25 狀態列與底部手勢條） */
-    .pb-safe {
-      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    .check-pop {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .check-pop:active {
+      transform: scale(0.92);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
     }
   </style>
 </head>
-<body class="bg-slate-100/80 text-slate-800 min-h-screen flex flex-col">
+<body class="text-slate-800 antialiased selection:bg-teal-100 selection:text-teal-900 pb-24">
 
-  <!-- 頂部 App 標題列 + 橫向病患快速切換列（單手拇指友善） -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
-    <div class="max-w-lg mx-auto">
-      <!-- 第一層：精簡標題與重置 -->
-      <div class="px-4 pt-3 pb-2 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2 min-w-0">
           <div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-xs shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
             </svg>
           </div>
-          <h1 class="text-base font-bold text-slate-900 tracking-tight">臨床檢驗追蹤</h1>
+          <h1 class="text-base font-bold text-slate-900 tracking-tight truncate">臨床檢驗追蹤</h1>
         </div>
-        <div class="flex items-center gap-1.5">
-          <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             本機同步
           </span>
-          <button onclick="openModal('dataMenuModal')" title="資料管理與設定" aria-label="資料管理與設定" class="p-2 text-slate-500 active:text-teal-700 active:bg-teal-50 rounded-xl transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <button type="button"
+                  onclick="openDataModal()"
+                  class="p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 active:bg-slate-200 transition"
+                  title="資料備份與管理">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
             </svg>
@@ -60,520 +67,1222 @@
         </div>
       </div>
 
-      <!-- 第二層：橫向滑動病患標籤列 -->
-      <div class="px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar" id="patientTabs">
-        <!-- 由 JS 動態渲染 -->
-      </div>
+      <!-- 病患頁籤列 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="patientTabs"></div>
     </div>
   </header>
 
-  <!-- 主體捲動內容區（預留底部導覽列高度） -->
-  <main id="mainContent" class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-28">
-    <!-- 由 JS 動態渲染 -->
-  </main>
+  <!-- 主內容區 -->
+  <main id="mainContainer" class="max-w-lg mx-auto px-4 pt-3.5 space-y-3.5"></main>
 
-  <!-- 底部固定 App 導覽列（針對 S25 單手大拇指操作設計） -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
-    <div class="max-w-lg mx-auto px-2 pt-1.5 grid grid-cols-4 gap-1">
-      <button id="navCalendarBtn" onclick="toggleCalendarView()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 active:bg-teal-50 active:text-teal-700 transition">
-        <svg class="w-5 h-5 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <!-- 底部固定三欄導覽列 -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200">
+    <div class="max-w-lg mx-auto px-3 py-2 grid grid-cols-3 gap-2">
+      <button type="button"
+              id="calendarNavBtn"
+              onclick="toggleCalendarView()"
+              class="flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition">
+        <svg class="w-4 h-4 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
         </svg>
-        <span id="navCalendarLabel" class="text-[11px] font-semibold">日曆排程</span>
+        <span id="calendarNavLabel">日曆排程</span>
       </button>
 
-      <button id="navNoteBtn" onclick="togglePatientNoteView()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 active:bg-teal-50 active:text-teal-700 transition">
-        <svg class="w-5 h-5 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+      <button type="button"
+              id="patientScheduleNavBtn"
+              onclick="togglePatientScheduleView()"
+              class="flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition">
+        <svg class="w-4 h-4 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
         </svg>
-        <span id="navNoteLabel" class="text-[11px] font-semibold">患者筆記</span>
+        <span id="patientScheduleNavLabel">患者排程</span>
       </button>
 
-      <button id="navScheduleBtn" onclick="togglePatientScheduleView()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 active:bg-teal-50 active:text-teal-700 transition">
-        <svg class="w-5 h-5 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
-        </svg>
-        <span id="navScheduleLabel" class="text-[11px] font-semibold">患者排程</span>
-      </button>
-
-      <button id="navRoutineBtn" onclick="toggleRoutineView()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-600 active:bg-teal-50 active:text-teal-700 transition">
-        <svg class="w-5 h-5 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <button type="button"
+              id="routineNavBtn"
+              onclick="toggleRoutineView()"
+              class="flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition">
+        <svg class="w-4 h-4 mb-0.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
         </svg>
-        <span id="navRoutineLabel" class="text-[11px] font-semibold">例行事項</span>
+        <span id="routineNavLabel">例行事項</span>
       </button>
     </div>
-  </nav>
+  </footer>
 
-  <!-- 彈窗：資料管理與設定（整合匯入、匯出、重置） -->
-  <div id="dataMenuModal" onclick="if(event.target===this) closeModal('dataMenuModal')" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 pb-safe shadow-xl border border-slate-100">
-      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
-      <div class="flex items-center justify-between mb-1">
-        <h3 class="text-lg font-bold text-slate-900">資料管理與設定</h3>
-        <button onclick="closeModal('dataMenuModal')" class="p-2 -mr-2 text-slate-400 active:text-slate-600 rounded-lg">
+  <!-- Toast 提示訊息 -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastMessage" class="px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-medium shadow-lg backdrop-blur"></div>
+  </div>
+
+  <!-- 通用輸入 / 確認 Modal -->
+  <div id="customModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-100 animate-fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900">標題</h3>
+        <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
       </div>
-      <p class="text-sm text-slate-500 mb-4">進行資料備份、還原或重置本機紀錄。</p>
-      <div class="space-y-2.5">
-        <button onclick="closeModal('dataMenuModal'); openJsonModal('import');" class="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 active:bg-teal-50 active:border-teal-300 text-left transition">
-          <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
-            </svg>
-          </div>
-          <div>
-            <div class="text-base font-bold text-slate-900">匯入資料</div>
-            <div class="text-xs text-slate-500">貼上 JSON 備份以還原病患與排程紀錄</div>
-          </div>
-        </button>
-
-        <button onclick="closeModal('dataMenuModal'); openJsonModal('export');" class="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 active:bg-teal-50 active:border-teal-300 text-left transition">
-          <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-            </svg>
-          </div>
-          <div>
-            <div class="text-base font-bold text-slate-900">匯出 JSON</div>
-            <div class="text-xs text-slate-500">複製或下載目前所有資料的 JSON 備份檔</div>
-          </div>
-        </button>
-
-        <button onclick="closeModal('dataMenuModal'); openResetModal();" class="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border border-rose-200/80 bg-rose-50/40 active:bg-rose-50 text-left transition">
-          <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-            </svg>
-          </div>
-          <div>
-            <div class="text-base font-bold text-rose-700">重置為初始資料</div>
-            <div class="text-xs text-rose-500">清除本機修改並還原為預設範本狀態</div>
-          </div>
-        </button>
-      </div>
+      <div id="modalBody" class="space-y-3"></div>
     </div>
   </div>
 
-  <!-- 彈窗：新增分類 -->
-  <div id="addCategoryModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 pb-safe shadow-xl border border-slate-100">
-      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
-      <h3 class="text-lg font-bold text-slate-900 mb-1">新增檢查分類</h3>
-      <p class="text-sm text-slate-500 mb-4">建立新的分類區塊，頂部將自動配置統一備註欄。</p>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1.5">分類名稱</label>
-        <input type="text" id="newCategoryNameInput" class="w-full px-3.5 py-3 text-base border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
-        <div class="flex flex-wrap gap-2 mt-3">
-          <button type="button" onclick="document.getElementById('newCategoryNameInput').value='抽血'" class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 font-medium">抽血</button>
-          <button type="button" onclick="document.getElementById('newCategoryNameInput').value='影像'" class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 font-medium">影像</button>
-          <button type="button" onclick="document.getElementById('newCategoryNameInput').value='術前準備'" class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 font-medium">術前準備</button>
-          <button type="button" onclick="document.getElementById('newCategoryNameInput').value='麻醉評估'" class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 font-medium">麻醉評估</button>
+  <!-- 套組範本管理 Modal -->
+  <div id="templateModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-100 max-h-[85vh] flex flex-col animate-fade-in">
+      <div class="flex items-center justify-between mb-3 shrink-0">
+        <h3 id="templateModalTitle" class="text-base font-bold text-slate-900">檢查套組範本</h3>
+        <div class="flex items-center gap-1.5">
+          <button type="button"
+                  id="editTemplatesHeaderBtn"
+                  onclick="openEditTemplatesModal()"
+                  class="hidden px-2.5 py-1 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 active:bg-teal-200/70 text-xs font-semibold transition">
+            編輯範本
+          </button>
+          <button type="button" onclick="closeTemplateModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
         </div>
       </div>
-      <div class="mt-6 grid grid-cols-2 gap-2.5">
-        <button onclick="closeModal('addCategoryModal')" class="py-3 text-base font-medium text-slate-600 bg-slate-100 active:bg-slate-200 rounded-xl transition">取消</button>
-        <button onclick="confirmAddCategory()" class="py-3 text-base font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-xl transition shadow-xs">新增分類</button>
-      </div>
+      <div id="templateModalBody" class="overflow-y-auto space-y-3 pr-0.5"></div>
     </div>
   </div>
 
-  <!-- 彈窗：儲存為範本 -->
-  <div id="saveTemplateModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 pb-safe shadow-xl border border-slate-100">
-      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
-      <h3 class="text-lg font-bold text-slate-900 mb-1">儲存為檢查套組範本</h3>
-      <p class="text-sm text-slate-500 mb-4">將目前病患的分類與檢查項目架構儲存成範本。</p>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1.5">範本名稱</label>
-        <input type="text" id="newTemplateNameInput" class="w-full px-3.5 py-3 text-base border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
-      </div>
-      <div class="mt-6 grid grid-cols-2 gap-2.5">
-        <button onclick="closeModal('saveTemplateModal')" class="py-3 text-base font-medium text-slate-600 bg-slate-100 active:bg-slate-200 rounded-xl transition">取消</button>
-        <button onclick="confirmSaveTemplate()" class="py-3 text-base font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-xl transition shadow-xs">儲存範本</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 彈窗：套用範本 -->
-  <div id="applyTemplateModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 pb-safe shadow-xl border border-slate-100">
-      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
-      <h3 class="text-lg font-bold text-slate-900 mb-1">套用檢查套組範本</h3>
-      <p class="text-sm text-slate-500 mb-4">選擇要加入目前病患的檢查套組。</p>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1.5">選擇範本</label>
-        <select id="applyTemplateSelect" class="w-full px-3.5 py-3 text-base border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
-      </div>
-      <div class="mt-6 grid grid-cols-2 gap-2.5">
-        <button onclick="closeModal('applyTemplateModal')" class="py-3 text-base font-medium text-slate-600 bg-slate-100 active:bg-slate-200 rounded-xl transition">取消</button>
-        <button onclick="applySelectedTemplate()" class="py-3 text-base font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-xl transition shadow-xs">套用範本</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 彈窗：JSON 匯入 / 匯出 -->
-  <div id="jsonModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 pb-safe shadow-xl border border-slate-100 flex flex-col max-h-[88vh]">
-      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden"></div>
-      <div class="flex items-center justify-between mb-1.5">
-        <h3 id="jsonModalTitle" class="text-lg font-bold text-slate-900">匯出 JSON</h3>
-        <button onclick="closeModal('jsonModal')" class="p-2 text-slate-400 active:text-slate-600 rounded-lg">
+  <!-- 日曆日期選擇器彈窗 -->
+  <div id="calendarPickerModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-100 animate-fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-slate-900">選擇排程日期</h3>
+        <button type="button" onclick="closeCalendarPickerModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
       </div>
-      <p id="jsonModalDesc" class="text-xs text-slate-500 mb-3"></p>
-      <textarea id="jsonTextarea" rows="10" spellcheck="false" class="w-full font-mono text-xs bg-slate-900 text-emerald-300 p-3.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 flex-1"></textarea>
-      <p id="jsonErrorMsg" class="text-xs text-rose-600 mt-2 hidden"></p>
-      <div class="mt-4 flex flex-col gap-2">
-        <div class="grid grid-cols-2 gap-2">
-          <button id="copyJsonBtn" onclick="copyJsonToClipboard()" class="py-2.5 text-sm font-medium text-slate-700 bg-slate-100 active:bg-slate-200 rounded-xl transition flex items-center justify-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-            </svg>
-            複製內容
-          </button>
-          <button id="downloadJsonBtn" onclick="downloadJsonFile()" class="py-2.5 text-sm font-medium text-slate-700 bg-slate-100 active:bg-slate-200 rounded-xl transition flex items-center justify-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-            </svg>
-            下載檔案
-          </button>
-        </div>
-        <button id="confirmImportBtn" onclick="confirmImportJson()" class="w-full py-3 text-base font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-xl transition shadow-xs">套用匯入</button>
-      </div>
+      <div id="calendarPickerBody"></div>
     </div>
   </div>
 
-  <!-- 彈窗：確認重置或刪除 -->
-  <div id="confirmDialogModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-6 pb-safe shadow-xl border border-slate-100">
-      <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
-      <h3 id="confirmDialogTitle" class="text-lg font-bold text-slate-900 mb-1">確認操作</h3>
-      <p id="confirmDialogDesc" class="text-sm text-slate-500 mb-5">確定要執行此動作嗎？</p>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="closeModal('confirmDialogModal')" class="py-3 text-base font-medium text-slate-600 bg-slate-100 active:bg-slate-200 rounded-xl transition">取消</button>
-        <button id="confirmDialogActionBtn" class="py-3 text-base font-semibold text-white bg-rose-600 active:bg-rose-700 rounded-xl transition shadow-xs">確定</button>
+  <!-- 資料備份與重置 Modal -->
+  <div id="dataModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-100 animate-fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-slate-900">資料管理與匯出</h3>
+        <button type="button" onclick="closeDataModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs text-slate-600">
+        <p class="leading-relaxed">所有檢驗紀錄、患者筆記、日曆排程與例行事項皆自動儲存在您的瀏覽器本機空間中。</p>
+        <button type="button" onclick="copySummaryToClipboard()" class="w-full py-3 px-4 rounded-2xl bg-teal-600 text-white font-semibold text-sm active:bg-teal-700 transition">
+          複製目前病患檢查進度摘要
+        </button>
+        <button type="button" onclick="resetToDefaultData()" class="w-full py-2.5 px-4 rounded-2xl bg-rose-50 text-rose-600 font-semibold text-xs border border-rose-200/70 active:bg-rose-100 transition">
+          重置為預設示範資料
+        </button>
       </div>
     </div>
-  </div>
-
-  <!-- 提示訊息 Toast -->
-  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 translate-y-10 opacity-0">
-    <div id="toastMessage" class="bg-slate-900/95 text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
   </div>
 
   <script>
-    // 預設初始資料
+    // ==================== 全域狀態與預設資料 ====================
+    const STORAGE_KEY = 'clinical_lab_tracker_v2';
+
     const DEFAULT_DATA = {
+      activePatientId: 'p1',
       patients: [
         {
-          id: "9u0vjswava44",
-          name: "Patient 01",
-          note: "",
-          fullNote: "",
+          id: 'p1',
+          name: 'Patient 01',
+          note: '住院常規追蹤',
+          fullNote: '',
           categories: [
             {
-              id: "dv4xp0pmva44",
-              name: "抽血",
-              note: "",
-              tasks: [
-                { id: "1st1yi9rva44", name: "CBC", done: false },
-                { id: "52la9203va44", name: "WBC", done: false },
-                { id: "qbywjjilva44", name: "Hb", done: false },
-                { id: "cw35p8qeva44", name: "Platelet", done: false }
+              id: 'c1',
+              name: '抽血',
+              collapsed: true,
+              items: [
+                { id: 'i1', name: 'CBC / DC', checked: true },
+                { id: 'i2', name: 'BUN / Creatinine', checked: false },
+                { id: 'i3', name: 'AST / ALT', checked: false },
+                { id: 'i4', name: 'Na / K / Cl', checked: false }
               ]
             },
             {
-              id: "hkvw3weuva44",
-              name: "影像",
-              note: "",
-              tasks: [
-                { id: "jdarvlfuva44", name: "Panoramic", done: false },
-                { id: "1qh98t9iva44", name: "CBCT", done: false }
+              id: 'c2',
+              name: '驗尿',
+              collapsed: true,
+              items: [
+                { id: 'i5', name: 'Urine Routine', checked: true },
+                { id: 'i6', name: 'Urine Culture', checked: false }
               ]
             },
             {
-              id: "c5rfyd48va44",
-              name: "術前準備",
-              note: "",
-              tasks: [
-                { id: "yxcjhrf1va44", name: "術前評估", done: false }
+              id: 'c3',
+              name: '驗糞便',
+              collapsed: true,
+              items: [
+                { id: 'i7', name: 'Stool OB (潛血)', checked: false },
+                { id: 'i8', name: 'Stool Routine', checked: false }
               ]
             }
           ]
         },
         {
-          id: "b3keiy7pva44",
-          name: "Patient 02",
-          note: "",
-          fullNote: "",
-          categories: []
+          id: 'p2',
+          name: 'Patient 02',
+          note: '術前檢查評估',
+          fullNote: '',
+          categories: [
+            {
+              id: 'c4',
+              name: '抽血',
+              collapsed: true,
+              items: [
+                { id: 'i9', name: 'PT / aPTT', checked: false },
+                { id: 'i10', name: 'Type & Screen', checked: false }
+              ]
+            }
+          ]
         }
       ],
       templates: [
         {
-          id: "tpl_preop_default",
-          name: "標準術前檢查套組",
+          id: 't1',
+          name: '入院常規套組',
           categories: [
-            {
-              name: "抽血",
-              note: "",
-              tasks: [
-                { name: "CBC" },
-                { name: "WBC" },
-                { name: "Hb" },
-                { name: "Platelet" }
-              ]
-            },
-            {
-              name: "影像",
-              note: "",
-              tasks: [
-                { name: "Panoramic" },
-                { name: "CBCT" }
-              ]
-            },
-            {
-              name: "術前準備",
-              note: "",
-              tasks: [
-                { name: "術前評估" }
-              ]
-            }
+            { name: '抽血', items: ['CBC / DC', 'BUN / Cr', 'AST / ALT', 'Na / K', 'Glucose'] },
+            { name: '驗尿', items: ['Urine Routine'] },
+            { name: '影像 / 心電圖', items: ['CXR', '12-Lead EKG'] }
+          ]
+        },
+        {
+          id: 't2',
+          name: '術前完整評估',
+          categories: [
+            { name: '抽血', items: ['CBC / DC', 'PT / aPTT', 'BUN / Cr', 'AST / ALT', 'Na / K', 'Type & Screen'] },
+            { name: '驗尿', items: ['Urine Routine'] },
+            { name: '其他檢查', items: ['CXR', 'EKG'] }
           ]
         }
       ],
       calendarTodos: {},
       routines: [
         {
-          id: "rt_op_prep",
-          title: "上刀準備",
-          tasks: [
-            { id: "rtt_1", name: "核對手術同意書與標記", done: false },
-            { id: "rtt_2", name: "確認影像與檢驗報告齊全", done: false },
-            { id: "rtt_3", name: "確認禁食與醫囑", done: false }
+          id: 'r1',
+          name: '上刀準備',
+          items: [
+            { id: 'ri1', text: '確認手術同意書與麻醉同意書簽署', checked: false },
+            { id: 'ri2', text: '確認 NPO 時間與點滴管路通暢', checked: false },
+            { id: 'ri3', text: '確認備血與術前預防性抗生素', checked: false }
           ]
         },
         {
-          id: "rt_ward_round",
-          title: "查房",
-          tasks: [
-            { id: "rtt_4", name: "評估生命徵象與傷口狀況", done: false },
-            { id: "rtt_5", name: "檢視今日檢驗數值變化", done: false }
+          id: 'r2',
+          name: '查房',
+          items: [
+            { id: 'ri4', text: '檢視昨夜 Vital Signs 與 I/O 紀錄', checked: false },
+            { id: 'ri5', text: '追蹤今日抽血與影像報告', checked: false },
+            { id: 'ri6', text: '檢查傷口敷料與引流管量', checked: false }
           ]
         }
       ]
     };
 
-    const STORAGE_KEY = 'clinical_checklist_app_v2';
     let appData = null;
-    let selectedPatientId = null;
-    let collapsedCategories = {};
-    let isReorderMode = false;
     let isEditMode = false;
+    let isSortMode = false;
     let isCalendarView = false;
-    let isPatientNoteView = false;
     let isPatientScheduleView = false;
+    let isPatientNoteView = false;
     let isRoutineView = false;
-    let selectedDateStr = '';
-    let calendarMonthDate = new Date();
+    let isCalendarTodoEditMode = false;
+    let hideCompletedSchedule = true;
+    let lastCalendarTodoPatientId = '';
+    let editingTemplateId = null;
 
-    function formatDateKey(dateObj) {
+    let calendarViewYear = new Date().getFullYear();
+    let calendarViewMonth = new Date().getMonth();
+    let selectedDateStr = '';
+
+    // ==================== 初始化與資料正規化 ====================
+    function formatDateStr(dateObj) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
       const d = String(dateObj.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
     }
 
-    function collapseAllCategories() {
-      collapsedCategories = {};
-      if (!appData || !Array.isArray(appData.patients)) return;
-      appData.patients.forEach(p => {
-        (p.categories || []).forEach(cat => {
-          collapsedCategories[cat.id] = true;
-        });
-      });
+    function generateId(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     }
 
-    function generateId() {
-      return Math.random().toString(36).substring(2, 10) + 'va44';
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function normalizeData(raw) {
-      const data = JSON.parse(JSON.stringify(raw));
-      if (!Array.isArray(data.patients)) data.patients = [];
-      if (!Array.isArray(data.templates)) data.templates = [];
-      if (!data.calendarTodos || typeof data.calendarTodos !== 'object') data.calendarTodos = {};
-      if (!Array.isArray(data.routines)) data.routines = [];
-
-      data.routines.forEach(rt => {
-        if (!rt.id) rt.id = generateId();
-        if (typeof rt.title !== 'string') rt.title = '未命名大項目';
-        if (!Array.isArray(rt.tasks)) rt.tasks = [];
-        rt.tasks = rt.tasks.map(t => ({
-          id: t.id || generateId(),
-          name: t.name || '未命名事項',
-          done: Boolean(t.done)
-        }));
+      const data = raw && typeof raw === 'object' ? raw : JSON.parse(JSON.stringify(DEFAULT_DATA));
+      if (!Array.isArray(data.patients) || data.patients.length === 0) {
+        data.patients = JSON.parse(JSON.stringify(DEFAULT_DATA.patients));
+      }
+      data.patients.forEach((p, idx) => {
+        if (!p.id) p.id = generateId('p');
+        if (!p.name) p.name = `Patient 0${idx + 1}`;
+        if (typeof p.note !== 'string') p.note = '';
+        if (typeof p.fullNote !== 'string') p.fullNote = '';
+        if (!Array.isArray(p.categories)) p.categories = [];
+        p.categories.forEach(c => {
+          if (!c.id) c.id = generateId('c');
+          if (typeof c.collapsed !== 'boolean') c.collapsed = true;
+          if (!Array.isArray(c.items)) c.items = [];
+          c.items.forEach(item => {
+            if (!item.id) item.id = generateId('i');
+            item.checked = Boolean(item.checked);
+          });
+        });
       });
 
-      data.patients = data.patients.map(p => ({
-        id: p.id || generateId(),
-        name: p.name || '未命名病患',
-        note: typeof p.note === 'string' ? p.note : '',
-        fullNote: typeof p.fullNote === 'string' ? p.fullNote : '',
-        categories: Array.isArray(p.categories) ? p.categories.map(c => ({
-          id: c.id || generateId(),
-          name: c.name || '未命名分類',
-          note: typeof c.note === 'string' ? c.note : '',
-          tasks: Array.isArray(c.tasks) ? c.tasks.map(t => ({
-            id: t.id || generateId(),
-            name: t.name || '未命名項目',
-            done: Boolean(t.done)
-          })) : []
-        })) : []
-      }));
+      if (!data.patients.some(p => p.id === data.activePatientId)) {
+        data.activePatientId = data.patients[0].id;
+      }
+
+      if (!Array.isArray(data.templates)) {
+        data.templates = JSON.parse(JSON.stringify(DEFAULT_DATA.templates));
+      }
+      data.templates.forEach(t => {
+        if (!t.id) t.id = generateId('t');
+        if (!Array.isArray(t.categories)) t.categories = [];
+        t.categories.forEach(c => {
+          if (!Array.isArray(c.items)) c.items = [];
+        });
+      });
+
+      if (!data.calendarTodos || typeof data.calendarTodos !== 'object') {
+        data.calendarTodos = {};
+      }
+      Object.keys(data.calendarTodos).forEach(dateKey => {
+        if (!Array.isArray(data.calendarTodos[dateKey])) {
+          data.calendarTodos[dateKey] = [];
+        }
+        data.calendarTodos[dateKey].forEach(todo => {
+          if (!todo.id) todo.id = generateId('td');
+          todo.checked = Boolean(todo.checked);
+          todo.pinned = Boolean(todo.pinned);
+          if (typeof todo.patientId !== 'string') todo.patientId = '';
+        });
+      });
+
+      if (!Array.isArray(data.routines)) {
+        data.routines = JSON.parse(JSON.stringify(DEFAULT_DATA.routines));
+      }
+      data.routines.forEach(r => {
+        if (!r.id) r.id = generateId('r');
+        if (!Array.isArray(r.items)) r.items = [];
+        r.items.forEach(ri => {
+          if (!ri.id) ri.id = generateId('ri');
+          ri.checked = Boolean(ri.checked);
+        });
+      });
 
       return data;
-    }
-
-    function initApp() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          appData = normalizeData(JSON.parse(saved));
-        } else {
-          appData = normalizeData(DEFAULT_DATA);
-          saveData();
-        }
-      } catch (e) {
-        console.error('讀取本機資料失敗，使用預設資料', e);
-        appData = normalizeData(DEFAULT_DATA);
-      }
-
-      if (appData.patients.length > 0) {
-        selectedPatientId = appData.patients[0].id;
-      }
-
-      selectedDateStr = formatDateKey(new Date());
-      calendarMonthDate = new Date();
-      collapseAllCategories();
-      renderAll();
     }
 
     function saveData() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
       } catch (e) {
-        console.error('儲存失敗', e);
+        console.error('儲存失敗:', e);
       }
     }
 
-    let toastTimer = null;
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      const toastMsg = document.getElementById('toastMessage');
-      if (!toast || !toastMsg) return;
-      toastMsg.textContent = msg;
-      toast.classList.remove('translate-y-10', 'opacity-0');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('translate-y-10', 'opacity-0');
-      }, 2200);
-    }
+    function initApp() {
+      const today = new Date();
+      selectedDateStr = formatDateStr(today);
+      calendarViewYear = today.getFullYear();
+      calendarViewMonth = today.getMonth();
 
-    function renderAll() {
-      updateNavStates();
-      renderPatientTabs();
-      if (isCalendarView) {
-        renderCalendarMain();
-      } else if (isPatientNoteView) {
-        renderPatientNoteMain();
-      } else if (isPatientScheduleView) {
-        renderPatientScheduleMain();
-      } else if (isRoutineView) {
-        renderRoutineMain();
-      } else {
-        renderMain();
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        appData = normalizeData(saved ? JSON.parse(saved) : null);
+      } catch (e) {
+        appData = normalizeData(null);
       }
-    }
 
-    function updateNavStates() {
-      const calBtn = document.getElementById('navCalendarBtn');
-      const calLabel = document.getElementById('navCalendarLabel');
-      if (calBtn && calLabel) {
-        if (isCalendarView) {
-          calBtn.classList.add('bg-teal-50', 'text-teal-700');
-          calBtn.classList.remove('text-slate-600');
-          calLabel.textContent = '返回檢查';
-        } else {
-          calBtn.classList.remove('bg-teal-50', 'text-teal-700');
-          calBtn.classList.add('text-slate-600');
-          calLabel.textContent = '日曆排程';
+      try {
+        const savedLastPatient = localStorage.getItem('clinical_last_cal_patient');
+        if (savedLastPatient !== null) {
+          lastCalendarTodoPatientId = savedLastPatient;
         }
-      }
+      } catch (e) {}
 
-      const noteBtn = document.getElementById('navNoteBtn');
-      const noteLabel = document.getElementById('navNoteLabel');
-      if (noteBtn && noteLabel) {
-        if (isPatientNoteView) {
-          noteBtn.classList.add('bg-teal-50', 'text-teal-700');
-          noteBtn.classList.remove('text-slate-600');
-          noteLabel.textContent = '返回檢查';
-        } else {
-          noteBtn.classList.remove('bg-teal-50', 'text-teal-700');
-          noteBtn.classList.add('text-slate-600');
-          noteLabel.textContent = '患者筆記';
-        }
-      }
-
-      const schedBtn = document.getElementById('navScheduleBtn');
-      const schedLabel = document.getElementById('navScheduleLabel');
-      if (schedBtn && schedLabel) {
-        if (isPatientScheduleView) {
-          schedBtn.classList.add('bg-teal-50', 'text-teal-700');
-          schedBtn.classList.remove('text-slate-600');
-          schedLabel.textContent = '返回檢查';
-        } else {
-          schedBtn.classList.remove('bg-teal-50', 'text-teal-700');
-          schedBtn.classList.add('text-slate-600');
-          schedLabel.textContent = '患者排程';
-        }
-      }
-
-      const rtBtn = document.getElementById('navRoutineBtn');
-      const rtLabel = document.getElementById('navRoutineLabel');
-      if (rtBtn && rtLabel) {
-        if (isRoutineView) {
-          rtBtn.classList.add('bg-teal-50', 'text-teal-700');
-          rtBtn.classList.remove('text-slate-600');
-          rtLabel.textContent = '返回檢查';
-        } else {
-          rtBtn.classList.remove('bg-teal-50', 'text-teal-700');
-          rtBtn.classList.add('text-slate-600');
-          rtLabel.textContent = '例行事項';
-        }
-      }
-    }
-
-    function toggleCalendarView() {
-      isCalendarView = !isCalendarView;
-      if (isCalendarView) {
-        isPatientNoteView = false;
-        isPatientScheduleView = false;
-        isRoutineView = false;
-      }
-      isReorderMode = false;
-      isEditMode = false;
+      saveData();
       renderAll();
     }
 
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toastMessage');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 1800);
+    }
+
+    function getActivePatient() {
+      return appData.patients.find(p => p.id === appData.activePatientId) || appData.patients[0];
+    }
+
+    // ==================== 頂部病患頁籤與底部導覽列 ====================
+    function renderPatientTabs() {
+      const container = document.getElementById('patientTabs');
+      if (!container) return;
+
+      let html = appData.patients.map(p => {
+        const isActive = p.id === appData.activePatientId;
+        const baseCls = isActive
+          ? 'bg-teal-600 text-white shadow-xs font-semibold'
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 font-medium';
+        return `
+          <button type="button"
+                  onclick="selectPatient('${p.id}')"
+                  class="px-3.5 py-1.5 rounded-xl text-xs whitespace-nowrap transition shrink-0 ${baseCls}">
+            ${escapeHtml(p.name)}
+          </button>
+        `;
+      }).join('');
+
+      html += `
+        <button type="button"
+                onclick="openAddPatientModal()"
+                class="w-7 h-7 rounded-xl bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-teal-700 flex items-center justify-center text-sm font-bold transition shrink-0"
+                title="新增病患">
+          +
+        </button>
+      `;
+      container.innerHTML = html;
+    }
+
+    function updateHeaderNavButtons() {
+      const calBtn = document.getElementById('calendarNavBtn');
+      const schedBtn = document.getElementById('patientScheduleNavBtn');
+      const routineBtn = document.getElementById('routineNavBtn');
+
+      const activeClass = 'flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-white bg-teal-600 shadow-xs transition';
+      const inactiveClass = 'flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition';
+
+      if (calBtn) {
+        calBtn.className = isCalendarView ? activeClass : inactiveClass;
+        const icon = calBtn.querySelector('svg');
+        if (icon) icon.className = `w-4 h-4 mb-0.5 ${isCalendarView ? 'text-white' : 'text-teal-600'}`;
+      }
+      if (schedBtn) {
+        schedBtn.className = isPatientScheduleView ? activeClass : inactiveClass;
+        const icon = schedBtn.querySelector('svg');
+        if (icon) icon.className = `w-4 h-4 mb-0.5 ${isPatientScheduleView ? 'text-white' : 'text-teal-600'}`;
+      }
+      if (routineBtn) {
+        routineBtn.className = isRoutineView ? activeClass : inactiveClass;
+        const icon = routineBtn.querySelector('svg');
+        if (icon) icon.className = `w-4 h-4 mb-0.5 ${isRoutineView ? 'text-white' : 'text-teal-600'}`;
+      }
+    }
+
+    function selectPatient(patientId) {
+      appData.activePatientId = patientId;
+      saveData();
+      renderAll();
+    }
+
+    // ==================== 主渲染函式 ====================
+    function renderAll() {
+      const patient = getActivePatient();
+      renderPatientTabs();
+      updateHeaderNavButtons();
+
+      if (isPatientNoteView) {
+        renderPatientNoteMain();
+        return;
+      }
+      if (isCalendarView) {
+        renderCalendarMain();
+        return;
+      }
+      if (isPatientScheduleView) {
+        renderPatientScheduleMain();
+        return;
+      }
+      if (isRoutineView) {
+        renderRoutineMain();
+        return;
+      }
+
+      const main = document.getElementById('mainContainer');
+      if (!patient) return;
+
+      let html = `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1 space-y-1">
+            <input type="text"
+                   value="${escapeHtml(patient.name)}"
+                   onchange="updatePatientName(this.value)"
+                   aria-label="病患名稱"
+                   class="w-full text-lg font-bold text-slate-900 bg-transparent border-b border-transparent focus:border-teal-500 focus:outline-none truncate" />
+            <input type="text"
+                   value="${escapeHtml(patient.note || '')}"
+                   placeholder="點擊新增臨床備註（例如：術前評估 / 床號）..."
+                   onchange="updatePatientNote(this.value)"
+                   aria-label="臨床備註"
+                   class="w-full text-xs text-slate-500 bg-transparent border-b border-transparent focus:border-teal-500 focus:outline-none" />
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button"
+                    onclick="togglePatientNoteView()"
+                    class="px-3 py-2 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 active:bg-teal-200/70 border border-teal-200/80 text-xs font-semibold flex items-center gap-1.5 transition shrink-0">
+              <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+              </svg>
+              <span>患者筆記</span>
+            </button>
+            ${appData.patients.length > 1 ? `
+              <button type="button"
+                      onclick="confirmDeletePatient('${patient.id}')"
+                      class="p-2 text-slate-400 hover:text-rose-600 active:bg-rose-50 rounded-xl transition shrink-0"
+                      title="刪除此病患">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-1 pt-0.5">
+          <span class="text-xs font-semibold text-slate-500 whitespace-nowrap shrink-0">檢查分類清單</span>
+          <div class="flex items-center gap-1 flex-wrap justify-end">
+            <button type="button"
+                    onclick="openAddCategoryModal()"
+                    class="px-2 py-1 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-100 text-[11px] font-semibold transition whitespace-nowrap">
+              + 新增分類
+            </button>
+            <button type="button"
+                    onclick="openSaveTemplateModal()"
+                    class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-medium transition whitespace-nowrap">
+              儲存範本
+            </button>
+            <button type="button"
+                    onclick="openApplyTemplateModal()"
+                    class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-medium transition whitespace-nowrap">
+              套用範本
+            </button>
+            <button type="button"
+                    onclick="toggleSortMode()"
+                    class="px-2 py-1 rounded-lg border text-[11px] font-medium transition whitespace-nowrap ${isSortMode ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
+              ${isSortMode ? '完成排序' : '排序'}
+            </button>
+            <button type="button"
+                    onclick="toggleEditMode()"
+                    class="px-2 py-1 rounded-lg border text-[11px] font-medium transition whitespace-nowrap ${isEditMode ? 'bg-rose-50 border-rose-300 text-rose-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
+              ${isEditMode ? '完成' : '編輯'}
+            </button>
+          </div>
+        </div>
+      `;
+
+      if (patient.categories.length === 0) {
+        html += `
+          <div class="bg-white rounded-2xl p-8 border border-dashed border-slate-300 text-center space-y-2">
+            <p class="text-sm font-medium text-slate-500">尚未建立任何檢查分類</p>
+            <button type="button"
+                    onclick="openAddCategoryModal()"
+                    class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold shadow-2xs active:bg-teal-700 transition">
+              + 新增第一個分類（如：抽血）
+            </button>
+          </div>
+        `;
+      } else {
+        patient.categories.forEach((cat, catIdx) => {
+          const checkedCount = cat.items.filter(i => i.checked).length;
+          const totalCount = cat.items.length;
+          const isAllDone = totalCount > 0 && checkedCount === totalCount;
+
+          html += `
+            <section class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden transition">
+              <div class="px-4 py-3 flex items-center justify-between gap-2 cursor-pointer select-none active:bg-slate-50"
+                   onclick="toggleCategoryCollapse('${cat.id}')">
+                <div class="flex items-center gap-2 min-w-0">
+                  <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${cat.collapsed ? '' : 'rotate-90'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                  </svg>
+                  <h2 class="text-sm font-bold text-slate-800 truncate">${escapeHtml(cat.name)}</h2>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isAllDone ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+                    ${checkedCount}/${totalCount}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                  ${isSortMode ? `
+                    <button type="button"
+                            onclick="moveCategory('${cat.id}', -1)"
+                            ${catIdx === 0 ? 'disabled' : ''}
+                            class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-xs font-bold">
+                      ↑
+                    </button>
+                    <button type="button"
+                            onclick="moveCategory('${cat.id}', 1)"
+                            ${catIdx === patient.categories.length - 1 ? 'disabled' : ''}
+                            class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-xs font-bold">
+                      ↓
+                    </button>
+                  ` : ''}
+                  ${isEditMode ? `
+                    <button type="button"
+                            onclick="openRenameCategoryModal('${cat.id}')"
+                            class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-medium">
+                      改名
+                    </button>
+                    <button type="button"
+                            onclick="deleteCategory('${cat.id}')"
+                            class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-medium">
+                      刪除
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              ${!cat.collapsed ? `
+                <div class="px-3.5 pb-3.5 pt-1 border-t border-slate-100 space-y-1.5">
+                  ${cat.items.map((item, itemIdx) => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${item.checked ? 'bg-slate-50/80 border-slate-100' : 'bg-white border-slate-200/70'}">
+                      <button type="button"
+                              onclick="toggleItemCheck('${cat.id}', '${item.id}')"
+                              class="flex items-center gap-3 flex-1 min-w-0 text-left">
+                        <span class="w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 check-pop ${item.checked ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'}">
+                          ${item.checked ? `
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                          ` : ''}
+                        </span>
+                        <span class="text-sm font-medium truncate ${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}">
+                          ${escapeHtml(item.name)}
+                        </span>
+                      </button>
+
+                      <div class="flex items-center gap-1 shrink-0">
+                        ${isSortMode ? `
+                          <button type="button"
+                                  onclick="moveItem('${cat.id}', '${item.id}', -1)"
+                                  ${itemIdx === 0 ? 'disabled' : ''}
+                                  class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-xs">
+                            ↑
+                          </button>
+                          <button type="button"
+                                  onclick="moveItem('${cat.id}', '${item.id}', 1)"
+                                  ${itemIdx === cat.items.length - 1 ? 'disabled' : ''}
+                                  class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 disabled:opacity-30 flex items-center justify-center text-xs">
+                            ↓
+                          </button>
+                        ` : ''}
+                        ${isEditMode ? `
+                          <button type="button"
+                                  onclick="deleteItem('${cat.id}', '${item.id}')"
+                                  class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs font-bold">
+                            ×
+                          </button>
+                        ` : ''}
+                      </div>
+                    </div>
+                  `).join('')}
+
+                  <form onsubmit="handleQuickAddItem(event, '${cat.id}')" class="flex items-center gap-2 pt-1.5">
+                    <input type="text"
+                           name="itemName"
+                           placeholder="新增檢驗細項（例如：CRP）..."
+                           class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-teal-500 focus:outline-none" />
+                    <button type="submit"
+                            class="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold active:bg-teal-700 transition shrink-0">
+                      新增
+                    </button>
+                  </form>
+                </div>
+              ` : ''}
+            </section>
+          `;
+        });
+      }
+
+      main.innerHTML = html;
+    }
+
+    // ==================== 病患與檢驗分類操作 ====================
+    function updatePatientName(val) {
+      const trimmed = val.trim();
+      if (!trimmed) return;
+      const p = getActivePatient();
+      if (p) {
+        p.name = trimmed;
+        saveData();
+        renderPatientTabs();
+      }
+    }
+
+    function updatePatientNote(val) {
+      const p = getActivePatient();
+      if (p) {
+        p.note = val.trim();
+        saveData();
+      }
+    }
+
+    function toggleCategoryCollapse(catId) {
+      const p = getActivePatient();
+      const cat = p?.categories.find(c => c.id === catId);
+      if (cat) {
+        cat.collapsed = !cat.collapsed;
+        saveData();
+        renderAll();
+      }
+    }
+
+    function toggleItemCheck(catId, itemId) {
+      const p = getActivePatient();
+      const cat = p?.categories.find(c => c.id === catId);
+      const item = cat?.items.find(i => i.id === itemId);
+      if (item) {
+        item.checked = !item.checked;
+        saveData();
+        renderAll();
+      }
+    }
+
+    function handleQuickAddItem(e, catId) {
+      e.preventDefault();
+      const input = e.target.elements.itemName;
+      const name = input.value.trim();
+      if (!name) return;
+      const p = getActivePatient();
+      const cat = p?.categories.find(c => c.id === catId);
+      if (cat) {
+        cat.items.push({ id: generateId('i'), name, checked: false });
+        cat.collapsed = false;
+        saveData();
+        renderAll();
+      }
+    }
+
+    function deleteItem(catId, itemId) {
+      const p = getActivePatient();
+      const cat = p?.categories.find(c => c.id === catId);
+      if (cat) {
+        cat.items = cat.items.filter(i => i.id !== itemId);
+        saveData();
+        renderAll();
+      }
+    }
+
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
+      if (isEditMode) isSortMode = false;
+      renderAll();
+    }
+
+    function toggleSortMode() {
+      isSortMode = !isSortMode;
+      if (isSortMode) isEditMode = false;
+      renderAll();
+    }
+
+    function moveCategory(catId, dir) {
+      const p = getActivePatient();
+      if (!p) return;
+      const idx = p.categories.findIndex(c => c.id === catId);
+      const target = idx + dir;
+      if (idx < 0 || target < 0 || target >= p.categories.length) return;
+      [p.categories[idx], p.categories[target]] = [p.categories[target], p.categories[idx]];
+      saveData();
+      renderAll();
+    }
+
+    function moveItem(catId, itemId, dir) {
+      const p = getActivePatient();
+      const cat = p?.categories.find(c => c.id === catId);
+      if (!cat) return;
+      const idx = cat.items.findIndex(i => i.id === itemId);
+      const target = idx + dir;
+      if (idx < 0 || target < 0 || target >= cat.items.length) return;
+      [cat.items[idx], cat.items[target]] = [cat.items[target], cat.items[idx]];
+      saveData();
+      renderAll();
+    }
+
+    function deleteCategory(catId) {
+      const p = getActivePatient();
+      if (!p) return;
+      p.categories = p.categories.filter(c => c.id !== catId);
+      saveData();
+      renderAll();
+      showToast('已刪除分類');
+    }
+
+    // ==================== 通用 Modal 操作 ====================
+    function openModal(title, bodyHtml) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      const modal = document.getElementById('customModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('customModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openAddPatientModal() {
+      const nextNum = String(appData.patients.length + 1).padStart(2, '0');
+      openModal('新增病患', `
+        <form onsubmit="submitAddPatient(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">病患名稱 / 床號</label>
+            <input type="text" id="newPatientNameInput" value="Patient ${nextNum}" required
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">臨床備註（選填）</label>
+            <input type="text" id="newPatientNoteInput" placeholder="例如：術前評估 / 內科病房"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white text-sm font-semibold active:bg-teal-700 transition">
+            建立病患清單
+          </button>
+        </form>
+      `);
+    }
+
+    function submitAddPatient(e) {
+      e.preventDefault();
+      const name = document.getElementById('newPatientNameInput').value.trim();
+      const note = document.getElementById('newPatientNoteInput').value.trim();
+      if (!name) return;
+      const newP = {
+        id: generateId('p'),
+        name,
+        note,
+        fullNote: '',
+        categories: [
+          { id: generateId('c'), name: '抽血', collapsed: true, items: [] },
+          { id: generateId('c'), name: '驗尿', collapsed: true, items: [] }
+        ]
+      };
+      appData.patients.push(newP);
+      appData.activePatientId = newP.id;
+      isCalendarView = false;
+      isPatientScheduleView = false;
+      isPatientNoteView = false;
+      isRoutineView = false;
+      saveData();
+      closeModal();
+      renderAll();
+      showToast(`已新增 ${name}`);
+    }
+
+    function confirmDeletePatient(patientId) {
+      const p = appData.patients.find(item => item.id === patientId);
+      if (!p || appData.patients.length <= 1) return;
+      openModal('確認刪除病患', `
+        <p class="text-sm text-slate-600">確定要刪除「<span class="font-bold text-slate-900">${escapeHtml(p.name)}</span>」的所有檢驗紀錄與筆記嗎？</p>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">取消</button>
+          <button type="button" onclick="executeDeletePatient('${patientId}')" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold">確認刪除</button>
+        </div>
+      `);
+    }
+
+    function executeDeletePatient(patientId) {
+      appData.patients = appData.patients.filter(p => p.id !== patientId);
+      if (!appData.patients.some(p => p.id === appData.activePatientId)) {
+        appData.activePatientId = appData.patients[0].id;
+      }
+      saveData();
+      closeModal();
+      renderAll();
+      showToast('已刪除病患');
+    }
+
+    function openAddCategoryModal() {
+      openModal('新增檢查分類', `
+        <form onsubmit="submitAddCategory(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">分類名稱</label>
+            <input type="text" id="newCatNameInput" placeholder="例如：影像檢查 / 細菌培養" required
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white text-sm font-semibold active:bg-teal-700 transition">
+            新增分類
+          </button>
+        </form>
+      `);
+    }
+
+    function submitAddCategory(e) {
+      e.preventDefault();
+      const name = document.getElementById('newCatNameInput').value.trim();
+      if (!name) return;
+      const p = getActivePatient();
+      if (p) {
+        p.categories.push({ id: generateId('c'), name, collapsed: true, items: [] });
+        saveData();
+        closeModal();
+        renderAll();
+        showToast(`已新增分類「${name}」`);
+      }
+    }
+
+    function openRenameCategoryModal(catId) {
+      const p = getActivePatient();
+      const cat = p?.categories.find(c => c.id === catId);
+      if (!cat) return;
+      openModal('修改分類名稱', `
+        <form onsubmit="submitRenameCategory(event, '${catId}')" class="space-y-3">
+          <input type="text" id="renameCatInput" value="${escapeHtml(cat.name)}" required
+                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:outline-none" />
+          <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white text-sm font-semibold">儲存名稱</button>
+        </form>
+      `);
+    }
+
+    function submitRenameCategory(e, catId) {
+      e.preventDefault();
+      const val = document.getElementById('renameCatInput').value.trim();
+      if (!val) return;
+      const p = getActivePatient();
+      const cat = p?.categories.find(c => c.id === catId);
+      if (cat) {
+        cat.name = val;
+        saveData();
+        closeModal();
+        renderAll();
+      }
+    }
+
+    // ==================== 檢查套組範本與編輯 ====================
+    function openSaveTemplateModal() {
+      const p = getActivePatient();
+      if (!p || p.categories.length === 0) {
+        showToast('目前沒有可儲存的分類');
+        return;
+      }
+      document.getElementById('templateModalTitle').textContent = '儲存為檢查套組範本';
+      document.getElementById('editTemplatesHeaderBtn').classList.add('hidden');
+      document.getElementById('templateModalBody').innerHTML = `
+        <form onsubmit="submitSaveTemplate(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">範本名稱</label>
+            <input type="text" id="newTemplateNameInput" placeholder="例如：加護病房每日追蹤" required
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:outline-none" />
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 text-xs text-slate-600 space-y-1">
+            <div class="font-semibold text-slate-700">將儲存以下分類結構：</div>
+            ${p.categories.map(c => `<div>• ${escapeHtml(c.name)} (${c.items.length} 項)</div>`).join('')}
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white text-sm font-semibold active:bg-teal-700 transition">
+            儲存範本
+          </button>
+        </form>
+      `;
+      const modal = document.getElementById('templateModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function submitSaveTemplate(e) {
+      e.preventDefault();
+      const name = document.getElementById('newTemplateNameInput').value.trim();
+      const p = getActivePatient();
+      if (!name || !p) return;
+      appData.templates.push({
+        id: generateId('t'),
+        name,
+        categories: p.categories.map(c => ({
+          name: c.name,
+          items: c.items.map(i => i.name)
+        }))
+      });
+      saveData();
+      closeTemplateModal();
+      showToast(`已儲存範本「${name}」`);
+    }
+
+    function openApplyTemplateModal() {
+      document.getElementById('templateModalTitle').textContent = '套用檢查套組範本';
+      const editBtn = document.getElementById('editTemplatesHeaderBtn');
+      if (appData.templates.length > 0) {
+        editBtn.classList.remove('hidden');
+      } else {
+        editBtn.classList.add('hidden');
+      }
+
+      if (appData.templates.length === 0) {
+        document.getElementById('templateModalBody').innerHTML = `
+          <div class="text-center py-6 text-xs text-slate-500">目前尚未儲存任何範本</div>
+        `;
+      } else {
+        document.getElementById('templateModalBody').innerHTML = appData.templates.map(tpl => `
+          <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-slate-800">${escapeHtml(tpl.name)}</span>
+              <button type="button"
+                      onclick="applyTemplate('${tpl.id}')"
+                      class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-semibold active:bg-teal-700 transition">
+                套用此範本
+              </button>
+            </div>
+            <div class="text-[11px] text-slate-500 leading-relaxed">
+              ${tpl.categories.map(c => `<span class="inline-block mr-2">• ${escapeHtml(c.name)} (${c.items.length})</span>`).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const modal = document.getElementById('templateModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function applyTemplate(tplId) {
+      const tpl = appData.templates.find(t => t.id === tplId);
+      const p = getActivePatient();
+      if (!tpl || !p) return;
+
+      tpl.categories.forEach(tCat => {
+        let existing = p.categories.find(c => c.name === tCat.name);
+        if (!existing) {
+          existing = { id: generateId('c'), name: tCat.name, collapsed: true, items: [] };
+          p.categories.push(existing);
+        }
+        tCat.items.forEach(itemName => {
+          if (!existing.items.some(i => i.name === itemName)) {
+            existing.items.push({ id: generateId('i'), name: itemName, checked: false });
+          }
+        });
+      });
+
+      saveData();
+      closeTemplateModal();
+      renderAll();
+      showToast(`已套用「${tpl.name}」`);
+    }
+
+    function openEditTemplatesModal() {
+      if (appData.templates.length === 0) {
+        openApplyTemplateModal();
+        return;
+      }
+      if (!editingTemplateId || !appData.templates.some(t => t.id === editingTemplateId)) {
+        editingTemplateId = appData.templates[0].id;
+      }
+      renderEditTemplatesContent();
+    }
+
+    function renderEditTemplatesContent() {
+      document.getElementById('templateModalTitle').textContent = '編輯已存範本';
+      document.getElementById('editTemplatesHeaderBtn').classList.add('hidden');
+
+      const tpl = appData.templates.find(t => t.id === editingTemplateId) || appData.templates[0];
+      if (!tpl) {
+        openApplyTemplateModal();
+        return;
+      }
+      editingTemplateId = tpl.id;
+
+      const tabsHtml = appData.templates.map(t => `
+        <button type="button"
+                onclick="selectEditingTemplate('${t.id}')"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition shrink-0 ${t.id === tpl.id ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600'}">
+          ${escapeHtml(t.name)}
+        </button>
+      `).join('');
+
+      const catsHtml = tpl.categories.map((c, cIdx) => `
+        <div class="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <input type="text"
+                   value="${escapeHtml(c.name)}"
+                   onchange="renameTemplateCategory('${tpl.id}', ${cIdx}, this.value)"
+                   class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800 focus:border-teal-500 focus:outline-none" />
+            <button type="button"
+                    onclick="deleteTemplateCategory('${tpl.id}', ${cIdx})"
+                    class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-semibold shrink-0">
+              刪分類
+            </button>
+          </div>
+          <div class="space-y-1.5 pl-1">
+            ${c.items.map((itemName, iIdx) => `
+              <div class="flex items-center justify-between gap-1.5">
+                <input type="text"
+                       value="${escapeHtml(itemName)}"
+                       onchange="renameTemplateItem('${tpl.id}', ${cIdx}, ${iIdx}, this.value)"
+                       class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-700 focus:border-teal-500 focus:outline-none" />
+                <button type="button"
+                        onclick="deleteTemplateItem('${tpl.id}', ${cIdx}, ${iIdx})"
+                        class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold shrink-0">
+                  ×
+                </button>
+              </div>
+            `).join('')}
+            <form onsubmit="addTemplateItem(event, '${tpl.id}', ${cIdx})" class="flex items-center gap-1.5 pt-1">
+              <input type="text" name="newTplItem" placeholder="新增檢查細項..."
+                     class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs focus:border-teal-500 focus:outline-none" />
+              <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-semibold shrink-0">+</button>
+            </form>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('templateModalBody').innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">${tabsHtml}</div>
+
+          <div class="flex items-center gap-2">
+            <input type="text"
+                   value="${escapeHtml(tpl.name)}"
+                   onchange="renameTemplate('${tpl.id}', this.value)"
+                   class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:border-teal-500 focus:outline-none" />
+            <button type="button"
+                    onclick="deleteTemplate('${tpl.id}')"
+                    class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold shrink-0">
+              刪除範本
+            </button>
+          </div>
+
+          <div class="space-y-2.5">${catsHtml}</div>
+
+          <form onsubmit="addTemplateCategory(event, '${tpl.id}')" class="flex items-center gap-2 pt-1">
+            <input type="text" name="newTplCat" placeholder="新增範本分類（如：影像）..."
+                   class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-teal-500 focus:outline-none" />
+            <button type="submit" class="px-3 py-2 rounded-xl bg-teal-50 text-teal-700 text-xs font-semibold shrink-0">+ 分類</button>
+          </form>
+
+          <button type="button"
+                  onclick="openApplyTemplateModal()"
+                  class="w-full py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold">
+            完成編輯
+          </button>
+        </div>
+      `;
+    }
+
+    function selectEditingTemplate(tplId) {
+      editingTemplateId = tplId;
+      renderEditTemplatesContent();
+    }
+
+    function renameTemplate(tplId, val) {
+      const tpl = appData.templates.find(t => t.id === tplId);
+      if (tpl && val.trim()) {
+        tpl.name = val.trim();
+        saveData();
+        renderEditTemplatesContent();
+      }
+    }
+
+    function deleteTemplate(tplId) {
+      appData.templates = appData.templates.filter(t => t.id !== tplId);
+      saveData();
+      if (appData.templates.length === 0) {
+        openApplyTemplateModal();
+      } else {
+        editingTemplateId = appData.templates[0].id;
+        renderEditTemplatesContent();
+      }
+      showToast('已刪除範本');
+    }
+
+    function addTemplateCategory(e, tplId) {
+      e.preventDefault();
+      const input = e.target.elements.newTplCat;
+      const val = input.value.trim();
+      const tpl = appData.templates.find(t => t.id === tplId);
+      if (tpl && val) {
+        tpl.categories.push({ name: val, items: [] });
+        saveData();
+        renderEditTemplatesContent();
+      }
+    }
+
+    function renameTemplateCategory(tplId, cIdx, val) {
+      const tpl = appData.templates.find(t => t.id === tplId);
+      if (tpl && tpl.categories[cIdx] && val.trim()) {
+        tpl.categories[cIdx].name = val.trim();
+        saveData();
+      }
+    }
+
+    function deleteTemplateCategory(tplId, cIdx) {
+      const tpl = appData.templates.find(t => t.id === tplId);
+      if (tpl) {
+        tpl.categories.splice(cIdx, 1);
+        saveData();
+        renderEditTemplatesContent();
+      }
+    }
+
+    function addTemplateItem(e, tplId, cIdx) {
+      e.preventDefault();
+      const input = e.target.elements.newTplItem;
+      const val = input.value.trim();
+      const tpl = appData.templates.find(t => t.id === tplId);
+      if (tpl && tpl.categories[cIdx] && val) {
+        tpl.categories[cIdx].items.push(val);
+        saveData();
+        renderEditTemplatesContent();
+      }
+    }
+
+    function renameTemplateItem(tplId, cIdx, iIdx, val) {
+      const tpl = appData.templates.find(t => t.id === tplId);
+      if (tpl && tpl.categories[cIdx] && val.trim()) {
+        tpl.categories[cIdx].items[iIdx] = val.trim();
+        saveData();
+      }
+    }
+
+    function deleteTemplateItem(tplId, cIdx, iIdx) {
+      const tpl = appData.templates.find(t => t.id === tplId);
+      if (tpl && tpl.categories[cIdx]) {
+        tpl.categories[cIdx].items.splice(iIdx, 1);
+        saveData();
+        renderEditTemplatesContent();
+      }
+    }
+
+    function closeTemplateModal() {
+      const modal = document.getElementById('templateModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ==================== 病患獨立整頁筆記視圖 ====================
     function togglePatientNoteView() {
       isPatientNoteView = !isPatientNoteView;
       if (isPatientNoteView) {
@@ -581,11 +1290,413 @@
         isPatientScheduleView = false;
         isRoutineView = false;
       }
-      isReorderMode = false;
-      isEditMode = false;
       renderAll();
     }
 
+    function renderPatientNoteMain() {
+      const main = document.getElementById('mainContainer');
+      const patient = getActivePatient();
+      if (!patient) return;
+
+      main.innerHTML = `
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col min-h-[calc(100vh-145px)] overflow-hidden">
+          <div class="px-4 py-3 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button"
+                      onclick="togglePatientNoteView()"
+                      class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 active:bg-slate-100 flex items-center gap-1 shrink-0 transition">
+                <span>← 返回清單</span>
+              </button>
+              <span class="text-sm font-bold text-slate-800 truncate">${escapeHtml(patient.name)}</span>
+            </div>
+            <span id="patientFullNoteStatus" class="text-[11px] font-medium text-emerald-600 shrink-0">自動儲存</span>
+          </div>
+          <textarea
+            id="patientFullNoteTextarea"
+            oninput="updatePatientFullNote(this.value)"
+            placeholder="在此輸入病患的詳細病程紀錄、交班事項或檢查重點..."
+            class="flex-1 w-full p-4 text-base leading-relaxed text-slate-800 bg-white focus:outline-none resize-none"
+          >${escapeHtml(patient.fullNote || '')}</textarea>
+        </section>
+      `;
+    }
+
+    function updatePatientFullNote(newNote) {
+      const patient = getActivePatient();
+      if (!patient) return;
+      patient.fullNote = newNote;
+      saveData();
+      const statusEl = document.getElementById('patientFullNoteStatus');
+      if (statusEl) {
+        statusEl.textContent = '已儲存';
+      }
+    }
+
+    // ==================== 日曆排程視圖與日期選擇彈窗 ====================
+    function toggleCalendarView() {
+      isCalendarView = !isCalendarView;
+      if (isCalendarView) {
+        isPatientScheduleView = false;
+        isPatientNoteView = false;
+        isRoutineView = false;
+      }
+      renderAll();
+    }
+
+    function shiftSelectedCalendarDate(deltaDays) {
+      const [y, m, d] = selectedDateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      selectedDateStr = formatDateStr(dt);
+      calendarViewYear = dt.getFullYear();
+      calendarViewMonth = dt.getMonth();
+      renderAll();
+    }
+
+    function jumpToToday() {
+      const today = new Date();
+      selectedDateStr = formatDateStr(today);
+      calendarViewYear = today.getFullYear();
+      calendarViewMonth = today.getMonth();
+      renderAll();
+    }
+
+    function openCalendarPickerModal() {
+      const [y, m] = selectedDateStr.split('-').map(Number);
+      calendarViewYear = y;
+      calendarViewMonth = m - 1;
+      renderCalendarPickerModalContent();
+      const modal = document.getElementById('calendarPickerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCalendarPickerModal() {
+      const modal = document.getElementById('calendarPickerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function changeCalendarPickerMonth(delta) {
+      calendarViewMonth += delta;
+      if (calendarViewMonth < 0) {
+        calendarViewMonth = 11;
+        calendarViewYear--;
+      } else if (calendarViewMonth > 11) {
+        calendarViewMonth = 0;
+        calendarViewYear++;
+      }
+      renderCalendarPickerModalContent();
+    }
+
+    function jumpToTodayInPicker() {
+      const today = new Date();
+      selectedDateStr = formatDateStr(today);
+      calendarViewYear = today.getFullYear();
+      calendarViewMonth = today.getMonth();
+      closeCalendarPickerModal();
+      renderAll();
+    }
+
+    function selectCalendarDateFromPicker(dateStr) {
+      selectedDateStr = dateStr;
+      closeCalendarPickerModal();
+      renderAll();
+    }
+
+    function renderCalendarPickerModalContent() {
+      const container = document.getElementById('calendarPickerBody');
+      if (!container) return;
+
+      const todayStr = formatDateStr(new Date());
+      const firstDayOfMonth = new Date(calendarViewYear, calendarViewMonth, 1).getDay();
+      const daysInMonth = new Date(calendarViewYear, calendarViewMonth + 1, 0).getDate();
+      const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+
+      let calendarCellsHtml = '';
+      for (let i = 0; i < firstDayOfMonth; i++) {
+        calendarCellsHtml += `<div class="h-10"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${calendarViewYear}-${String(calendarViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const todosForDay = appData.calendarTodos[dateStr] || [];
+        const hasTodos = todosForDay.length > 0;
+        const hasUnchecked = todosForDay.some(t => !t.checked);
+        const isSelected = dateStr === selectedDateStr;
+        const isToday = dateStr === todayStr;
+
+        let btnClasses = 'h-10 rounded-xl flex flex-col items-center justify-center text-xs font-semibold transition relative ';
+        if (isSelected) {
+          btnClasses += 'bg-teal-600 text-white shadow-xs';
+        } else if (isToday) {
+          btnClasses += 'bg-teal-50 text-teal-800 border border-teal-300';
+        } else {
+          btnClasses += 'text-slate-700 hover:bg-slate-100 active:bg-slate-200';
+        }
+
+        const dotColor = isSelected
+          ? 'bg-white'
+          : (hasUnchecked ? 'bg-amber-500' : 'bg-emerald-500');
+
+        calendarCellsHtml += `
+          <button type="button" onclick="selectCalendarDateFromPicker('${dateStr}')" class="${btnClasses}">
+            <span>${day}</span>
+            ${hasTodos ? `<span class="w-1.5 h-1.5 rounded-full ${dotColor} mt-0.5"></span>` : '<span class="h-1.5 mt-0.5"></span>'}
+          </button>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <button type="button"
+                    onclick="changeCalendarPickerMonth(-1)"
+                    class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 active:bg-slate-200 flex items-center justify-center font-bold">
+              ‹
+            </button>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold text-slate-900">${calendarViewYear} 年 ${calendarViewMonth + 1} 月</span>
+              <button type="button"
+                      onclick="jumpToTodayInPicker()"
+                      class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 text-xs font-semibold active:bg-teal-100">
+                今天
+              </button>
+            </div>
+            <button type="button"
+                    onclick="changeCalendarPickerMonth(1)"
+                    class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 active:bg-slate-200 flex items-center justify-center font-bold">
+              ›
+            </button>
+          </div>
+
+          <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400">
+            ${weekDays.map(w => `<div class="py-1">${w}</div>`).join('')}
+          </div>
+
+          <div class="grid grid-cols-7 gap-1">
+            ${calendarCellsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCalendarMain() {
+      const main = document.getElementById('mainContainer');
+      const todayStr = formatDateStr(new Date());
+      const [selY, selM, selD] = selectedDateStr.split('-').map(Number);
+      const selDateObj = new Date(selY, selM - 1, selD);
+      const weekDayNames = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      const formattedSelectedLabel = `${selY}/${String(selM).padStart(2, '0')}/${String(selD).padStart(2, '0')} (${weekDayNames[selDateObj.getDay()]})`;
+
+      const rawTodos = appData.calendarTodos[selectedDateStr] || [];
+      const dayTodos = [...rawTodos].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+      if (lastCalendarTodoPatientId && !appData.patients.some(p => p.id === lastCalendarTodoPatientId)) {
+        lastCalendarTodoPatientId = '';
+      }
+
+      const patientOptionsHtml = appData.patients.map(p => `
+        <option value="${p.id}" ${p.id === lastCalendarTodoPatientId ? 'selected' : ''}>${escapeHtml(p.name)}</option>
+      `).join('');
+
+      main.innerHTML = `
+        <!-- 精簡日期小欄位 -->
+        <section class="bg-white rounded-2xl p-2.5 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
+          <button type="button"
+                  onclick="shiftSelectedCalendarDate(-1)"
+                  class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 active:bg-slate-200 flex items-center justify-center font-bold shrink-0"
+                  title="前一天">
+            ‹
+          </button>
+
+          <button type="button"
+                  onclick="openCalendarPickerModal()"
+                  class="flex-1 min-w-0 py-2 px-3 rounded-xl bg-teal-50/70 hover:bg-teal-50 active:bg-teal-100 border border-teal-200/70 flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4 text-teal-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            <span class="text-sm font-bold text-slate-900 truncate">${formattedSelectedLabel}</span>
+            <span class="text-[11px] font-medium text-teal-700 shrink-0">更改</span>
+          </button>
+
+          <button type="button"
+                  onclick="shiftSelectedCalendarDate(1)"
+                  class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 active:bg-slate-200 flex items-center justify-center font-bold shrink-0"
+                  title="後一天">
+            ›
+          </button>
+
+          ${selectedDateStr !== todayStr ? `
+            <button type="button"
+                    onclick="jumpToToday()"
+                    class="px-2.5 h-9 rounded-xl bg-slate-900 text-white text-xs font-semibold active:bg-slate-800 shrink-0">
+              今天
+            </button>
+          ` : ''}
+        </section>
+
+        <!-- 當日待辦清單 -->
+        <section class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">當日臨床待辦</h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">點擊星號可將重要事項置頂</p>
+            </div>
+            <button type="button"
+                    onclick="toggleCalendarTodoEditMode()"
+                    class="px-2.5 py-1 rounded-xl border text-xs font-semibold transition ${isCalendarTodoEditMode ? 'bg-rose-50 border-rose-300 text-rose-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
+              ${isCalendarTodoEditMode ? '完成編輯' : '編輯'}
+            </button>
+          </div>
+
+          <form onsubmit="addCalendarTodo(event)" class="space-y-2">
+            <div class="flex items-center gap-2">
+              <select id="calendarTodoPatientSelect"
+                      onchange="handleCalendarTodoPatientChange(this.value)"
+                      class="w-28 shrink-0 px-2.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 focus:bg-white focus:border-teal-500 focus:outline-none">
+                <option value="" ${lastCalendarTodoPatientId === '' ? 'selected' : ''}>不指定</option>
+                ${patientOptionsHtml}
+              </select>
+              <input type="text"
+                     id="calendarTodoInput"
+                     placeholder="新增排程事項（例如：追蹤 CT 報告）..."
+                     class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-teal-500 focus:outline-none" />
+              <button type="submit"
+                      class="px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-semibold active:bg-teal-700 transition shrink-0">
+                新增
+              </button>
+            </div>
+          </form>
+
+          ${dayTodos.length === 0 ? `
+            <div class="py-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">
+              此日期尚無排程事項
+            </div>
+          ` : `
+            <div class="space-y-2">
+              ${dayTodos.map(todo => {
+                const linkedPatient = todo.patientId ? appData.patients.find(p => p.id === todo.patientId) : null;
+                return `
+                  <div class="flex items-center justify-between gap-2 p-3 rounded-xl border transition ${todo.pinned ? 'bg-amber-50/50 border-amber-200/80' : (todo.checked ? 'bg-slate-50/70 border-slate-100' : 'bg-white border-slate-200/80')}">
+                    <button type="button"
+                            onclick="toggleCalendarTodo('${todo.id}')"
+                            class="flex items-center gap-3 flex-1 min-w-0 text-left">
+                      <span class="w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 check-pop ${todo.checked ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'}">
+                        ${todo.checked ? `
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                          </svg>
+                        ` : ''}
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <div class="text-sm font-medium break-words ${todo.checked ? 'line-through text-slate-400' : 'text-slate-800'}">
+                          ${escapeHtml(todo.text)}
+                        </div>
+                        ${linkedPatient ? `
+                          <span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 text-[10px] font-semibold">
+                            ${escapeHtml(linkedPatient.name)}
+                          </span>
+                        ` : ''}
+                      </div>
+                    </button>
+
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button"
+                              onclick="toggleCalendarTodoPin('${todo.id}')"
+                              class="w-8 h-8 rounded-lg flex items-center justify-center transition ${todo.pinned ? 'text-amber-500 bg-amber-100/70' : 'text-slate-300 hover:text-amber-400'}"
+                              title="${todo.pinned ? '取消置頂' : '置頂重要事項'}">
+                        <svg class="w-4 h-4" fill="${todo.pinned ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+                        </svg>
+                      </button>
+
+                      ${isCalendarTodoEditMode ? `
+                        <button type="button"
+                                onclick="deleteCalendarTodo('${todo.id}')"
+                                class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm font-bold">
+                          ×
+                        </button>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
+      `;
+    }
+
+    function handleCalendarTodoPatientChange(val) {
+      lastCalendarTodoPatientId = val;
+      try {
+        localStorage.setItem('clinical_last_cal_patient', val);
+      } catch (e) {}
+    }
+
+    function toggleCalendarTodoEditMode() {
+      isCalendarTodoEditMode = !isCalendarTodoEditMode;
+      renderCalendarMain();
+    }
+
+    function addCalendarTodo(e) {
+      e.preventDefault();
+      const input = document.getElementById('calendarTodoInput');
+      const select = document.getElementById('calendarTodoPatientSelect');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const patientId = select ? select.value : '';
+      lastCalendarTodoPatientId = patientId;
+      try {
+        localStorage.setItem('clinical_last_cal_patient', patientId);
+      } catch (err) {}
+
+      if (!appData.calendarTodos[selectedDateStr]) {
+        appData.calendarTodos[selectedDateStr] = [];
+      }
+      appData.calendarTodos[selectedDateStr].push({
+        id: generateId('td'),
+        text,
+        checked: false,
+        pinned: false,
+        patientId
+      });
+
+      saveData();
+      renderCalendarMain();
+    }
+
+    function toggleCalendarTodo(todoId) {
+      const list = appData.calendarTodos[selectedDateStr];
+      const item = list?.find(t => t.id === todoId);
+      if (item) {
+        item.checked = !item.checked;
+        saveData();
+        renderCalendarMain();
+      }
+    }
+
+    function toggleCalendarTodoPin(todoId) {
+      const list = appData.calendarTodos[selectedDateStr];
+      const item = list?.find(t => t.id === todoId);
+      if (item) {
+        item.pinned = !item.pinned;
+        saveData();
+        renderCalendarMain();
+      }
+    }
+
+    function deleteCalendarTodo(todoId) {
+      const list = appData.calendarTodos[selectedDateStr];
+      if (list) {
+        appData.calendarTodos[selectedDateStr] = list.filter(t => t.id !== todoId);
+        saveData();
+        renderCalendarMain();
+      }
+    }
+
+    // ==================== 患者排程總覽視圖 ====================
     function togglePatientScheduleView() {
       isPatientScheduleView = !isPatientScheduleView;
       if (isPatientScheduleView) {
@@ -593,1441 +1704,366 @@
         isPatientNoteView = false;
         isRoutineView = false;
       }
-      isReorderMode = false;
-      isEditMode = false;
       renderAll();
     }
 
+    function toggleHideCompletedSchedule() {
+      hideCompletedSchedule = !hideCompletedSchedule;
+      renderPatientScheduleMain();
+    }
+
+    function toggleSyncedTodo(dateStr, todoId) {
+      const list = appData.calendarTodos[dateStr];
+      const item = list?.find(t => t.id === todoId);
+      if (item) {
+        item.checked = !item.checked;
+        saveData();
+        renderPatientScheduleMain();
+      }
+    }
+
+    function toggleSyncedTodoPin(dateStr, todoId) {
+      const list = appData.calendarTodos[dateStr];
+      const item = list?.find(t => t.id === todoId);
+      if (item) {
+        item.pinned = !item.pinned;
+        saveData();
+        renderPatientScheduleMain();
+      }
+    }
+
+    function renderPatientScheduleMain() {
+      const main = document.getElementById('mainContainer');
+      const patient = getActivePatient();
+      if (!patient) return;
+
+      const sortedDates = Object.keys(appData.calendarTodos).sort();
+      let totalItems = 0;
+      let completedItems = 0;
+      const dateGroups = [];
+
+      sortedDates.forEach(dateStr => {
+        const allForPatient = (appData.calendarTodos[dateStr] || []).filter(t => t.patientId === patient.id);
+        if (allForPatient.length > 0) {
+          totalItems += allForPatient.length;
+          completedItems += allForPatient.filter(t => t.checked).length;
+
+          const visibleItems = hideCompletedSchedule
+            ? allForPatient.filter(t => !t.checked)
+            : allForPatient;
+
+          if (visibleItems.length > 0) {
+            const sortedVisible = [...visibleItems].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+            dateGroups.push({ dateStr, items: sortedVisible });
+          }
+        }
+      });
+
+      const weekDayNames = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+
+      main.innerHTML = `
+        <section class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-base font-bold text-slate-900 truncate">${escapeHtml(patient.name)} 排程總覽</h2>
+            <p class="text-xs text-slate-500 mt-0.5">與日曆排程即時同步</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button"
+                    onclick="toggleHideCompletedSchedule()"
+                    class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition ${hideCompletedSchedule ? 'bg-teal-50 border-teal-200 text-teal-700' : 'bg-white border-slate-200 text-slate-600'}">
+              ${hideCompletedSchedule ? '顯示已完成' : '隱藏已完成'}
+            </button>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
+              ${completedItems} / ${totalItems} 完成
+            </span>
+          </div>
+        </section>
+
+        ${dateGroups.length === 0 ? `
+          <div class="bg-white rounded-2xl p-8 border border-dashed border-slate-300 text-center space-y-1">
+            <p class="text-sm font-medium text-slate-500">
+              ${totalItems > 0 && hideCompletedSchedule ? '所有排程事項皆已完成！' : '目前沒有指定給此患者的日曆排程'}
+            </p>
+            <p class="text-xs text-slate-400">可在「日曆排程」新增事項並指定此患者</p>
+          </div>
+        ` : dateGroups.map(group => {
+          const [y, m, d] = group.dateStr.split('-').map(Number);
+          const dt = new Date(y, m - 1, d);
+          const dateTitle = `${y}/${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')} (${weekDayNames[dt.getDay()]})`;
+
+          return `
+            <section class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">${dateTitle}</span>
+                <span class="text-[11px] text-slate-400">${group.items.length} 項</span>
+              </div>
+              <div class="space-y-1.5">
+                ${group.items.map(todo => `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${todo.pinned ? 'bg-amber-50/50 border-amber-200/80' : (todo.checked ? 'bg-slate-50 border-slate-100' : 'bg-white border-slate-200/70')}">
+                    <button type="button"
+                            onclick="toggleSyncedTodo('${group.dateStr}', '${todo.id}')"
+                            class="flex items-center gap-3 flex-1 min-w-0 text-left">
+                      <span class="w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 check-pop ${todo.checked ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'}">
+                        ${todo.checked ? `
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                          </svg>
+                        ` : ''}
+                      </span>
+                      <span class="text-sm font-medium break-words ${todo.checked ? 'line-through text-slate-400' : 'text-slate-800'}">
+                        ${escapeHtml(todo.text)}
+                      </span>
+                    </button>
+                    <button type="button"
+                            onclick="toggleSyncedTodoPin('${group.dateStr}', '${todo.id}')"
+                            class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition ${todo.pinned ? 'text-amber-500 bg-amber-100/70' : 'text-slate-300 hover:text-amber-400'}">
+                      <svg class="w-4 h-4" fill="${todo.pinned ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
+                      </svg>
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          `;
+        }).join('')}
+      `;
+    }
+
+    // ==================== 例行事項視圖 ====================
     function toggleRoutineView() {
       isRoutineView = !isRoutineView;
       if (isRoutineView) {
         isCalendarView = false;
-        isPatientNoteView = false;
         isPatientScheduleView = false;
+        isPatientNoteView = false;
       }
-      isReorderMode = false;
-      isEditMode = false;
       renderAll();
     }
 
-    // 例行事項：新增大項目（例如：上刀準備、查房）
-    function addRoutineGroup() {
-      const input = document.getElementById('newRoutineTitleInput');
-      if (!input) return;
-      const title = input.value.trim();
-      if (!title) return;
+    function renderRoutineMain() {
+      const main = document.getElementById('mainContainer');
 
-      appData.routines.push({
-        id: generateId(),
-        title: title,
-        tasks: []
-      });
-      saveData();
-      renderRoutineMain();
-      showToast(`已新增「${title}」`);
-      setTimeout(() => {
-        const nextInput = document.getElementById('newRoutineTitleInput');
-        if (nextInput) nextInput.focus();
-      }, 20);
+      main.innerHTML = `
+        <section class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">例行事項檢核表</h2>
+            <p class="text-xs text-slate-500 mt-0.5">可針對每個大項目獨立全部取消勾選，方便重複使用</p>
+          </div>
+          <button type="button"
+                  onclick="openAddRoutineGroupModal()"
+                  class="px-3 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold active:bg-teal-700 transition shrink-0">
+            + 新增大項目
+          </button>
+        </section>
+
+        ${appData.routines.length === 0 ? `
+          <div class="bg-white rounded-2xl p-8 border border-dashed border-slate-300 text-center space-y-2">
+            <p class="text-sm font-medium text-slate-500">尚未建立任何例行事項大項目</p>
+            <button type="button"
+                    onclick="openAddRoutineGroupModal()"
+                    class="px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold">
+              + 新增第一個大項目（如：上刀準備）
+            </button>
+          </div>
+        ` : appData.routines.map(group => {
+          const checkedCount = group.items.filter(i => i.checked).length;
+          return `
+            <section class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(group.name)}</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold shrink-0">
+                    ${checkedCount}/${group.items.length}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button"
+                          onclick="uncheckAllRoutineItems('${group.id}')"
+                          ${checkedCount === 0 ? 'disabled' : ''}
+                          class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/80 disabled:opacity-40 text-[11px] font-semibold active:bg-amber-100 transition">
+                    全部取消
+                  </button>
+                  <button type="button"
+                          onclick="deleteRoutineGroup('${group.id}')"
+                          class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                          title="刪除此大項目">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                ${group.items.map(item => `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${item.checked ? 'bg-slate-50/80 border-slate-100' : 'bg-white border-slate-200/70'}">
+                    <button type="button"
+                            onclick="toggleRoutineItem('${group.id}', '${item.id}')"
+                            class="flex items-center gap-3 flex-1 min-w-0 text-left">
+                      <span class="w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 check-pop ${item.checked ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'}">
+                        ${item.checked ? `
+                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                          </svg>
+                        ` : ''}
+                      </span>
+                      <span class="text-sm font-medium break-words ${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}">
+                        ${escapeHtml(item.text)}
+                      </span>
+                    </button>
+                    <button type="button"
+                            onclick="deleteRoutineItem('${group.id}', '${item.id}')"
+                            class="w-7 h-7 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center text-xs font-bold shrink-0">
+                      ×
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+
+              <form onsubmit="addRoutineItem(event, '${group.id}')" class="flex items-center gap-2 pt-1">
+                <input type="text"
+                       name="routineItemText"
+                       placeholder="新增例行待辦細項..."
+                       class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-teal-500 focus:outline-none" />
+                <button type="submit"
+                        class="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold active:bg-teal-700 transition shrink-0">
+                  新增
+                </button>
+              </form>
+            </section>
+          `;
+        }).join('')}
+      `;
     }
 
-    // 例行事項：刪除大項目
-    function deleteRoutineGroup(routineId) {
-      appData.routines = appData.routines.filter(r => r.id !== routineId);
+    function openAddRoutineGroupModal() {
+      openModal('新增例行事項大項目', `
+        <form onsubmit="submitAddRoutineGroup(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">大項目名稱</label>
+            <input type="text" id="newRoutineGroupName" placeholder="例如：上刀準備 / 查房 / 出院準備" required
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-teal-500 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-teal-600 text-white text-sm font-semibold active:bg-teal-700 transition">
+            建立大項目
+          </button>
+        </form>
+      `);
+    }
+
+    function submitAddRoutineGroup(e) {
+      e.preventDefault();
+      const name = document.getElementById('newRoutineGroupName').value.trim();
+      if (!name) return;
+      appData.routines.push({
+        id: generateId('r'),
+        name,
+        items: []
+      });
+      saveData();
+      closeModal();
+      renderRoutineMain();
+      showToast(`已新增「${name}」`);
+    }
+
+    function deleteRoutineGroup(groupId) {
+      appData.routines = appData.routines.filter(r => r.id !== groupId);
       saveData();
       renderRoutineMain();
       showToast('已刪除大項目');
     }
 
-    // 例行事項：在指定大項目下新增 To-Do List 項目
-    function addRoutineTask(routineId) {
-      const input = document.getElementById(`routine-task-input-${routineId}`);
-      if (!input) return;
-      const name = input.value.trim();
-      if (!name) return;
-
-      const group = appData.routines.find(r => r.id === routineId);
-      if (!group) return;
-
-      group.tasks.push({
-        id: generateId(),
-        name: name,
-        done: false
-      });
-      saveData();
-      renderRoutineMain();
-      showToast(`已加入「${name}」`);
-      setTimeout(() => {
-        const nextInput = document.getElementById(`routine-task-input-${routineId}`);
-        if (nextInput) nextInput.focus();
-      }, 20);
-    }
-
-    // 例行事項：切換勾選狀態
-    function toggleRoutineTask(routineId, taskId) {
-      const group = appData.routines.find(r => r.id === routineId);
-      if (!group) return;
-      const task = group.tasks.find(t => t.id === taskId);
-      if (task) {
-        task.done = !task.done;
+    function addRoutineItem(e, groupId) {
+      e.preventDefault();
+      const input = e.target.elements.routineItemText;
+      const text = input.value.trim();
+      if (!text) return;
+      const group = appData.routines.find(r => r.id === groupId);
+      if (group) {
+        group.items.push({ id: generateId('ri'), text, checked: false });
         saveData();
         renderRoutineMain();
       }
     }
 
-    // 例行事項：刪除單一 To-Do 項目
-    function deleteRoutineTask(routineId, taskId) {
-      const group = appData.routines.find(r => r.id === routineId);
-      if (!group) return;
-      group.tasks = group.tasks.filter(t => t.id !== taskId);
-      saveData();
-      renderRoutineMain();
-    }
-
-    // 例行事項：獨立取消該大項目內所有勾選（方便重複使用）
-    function uncheckAllRoutineTasks(routineId) {
-      const group = appData.routines.find(r => r.id === routineId);
-      if (!group) return;
-      group.tasks.forEach(t => {
-        t.done = false;
-      });
-      saveData();
-      renderRoutineMain();
-      showToast(`已取消「${group.title}」全部勾選`);
-    }
-
-    // 渲染「例行事項」畫面
-    function renderRoutineMain() {
-      const mainEl = document.getElementById('mainContent');
-      const groups = appData.routines || [];
-
-      const groupsHtml = groups.length > 0
-        ? `<div class="space-y-4">` + groups.map(group => {
-            const doneCount = group.tasks.filter(t => t.done).length;
-            const tasksHtml = group.tasks.length > 0
-              ? `<div class="space-y-2">` + group.tasks.map(task => `
-                  <div onclick="toggleRoutineTask('${group.id}', '${task.id}')"
-                       class="flex items-center justify-between min-h-[48px] px-3.5 py-2.5 rounded-xl border cursor-pointer select-none transition-all ${
-                         task.done
-                           ? 'bg-teal-50/90 border-teal-400 text-teal-950'
-                           : 'bg-white border-slate-200 active:bg-slate-50 text-slate-800'
-                       }">
-                    <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                      <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${
-                        task.done ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'
-                      }">
-                        ${task.done ? `
-                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
-                          </svg>
-                        ` : ''}
-                      </div>
-                      <span class="text-base leading-snug break-words ${task.done ? 'line-through text-teal-800/75 font-medium' : 'text-slate-900 font-medium'}">
-                        ${escapeHtml(task.name)}
-                      </span>
-                    </div>
-                    <button type="button"
-                            onclick="event.stopPropagation(); deleteRoutineTask('${group.id}', '${task.id}')"
-                            aria-label="刪除項目"
-                            class="p-2 -mr-1 text-slate-400 active:text-rose-600 active:bg-rose-50 rounded-lg transition shrink-0">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                      </svg>
-                    </button>
-                  </div>
-                `).join('') + `</div>`
-              : `<p class="text-sm text-slate-400 py-2 text-center">尚無待辦項目，請在下方新增</p>`;
-
-            return `
-              <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(group.title)}</h3>
-                    <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
-                      ${doneCount}/${group.tasks.length}
-                    </span>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button"
-                            onclick="uncheckAllRoutineTasks('${group.id}')"
-                            class="px-2.5 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 active:bg-teal-100 border border-teal-200 rounded-xl transition whitespace-nowrap">
-                      全部取消
-                    </button>
-                    <button type="button"
-                            onclick="deleteRoutineGroup('${group.id}')"
-                            aria-label="刪除大項目"
-                            class="p-1.5 text-slate-400 active:text-rose-600 active:bg-rose-50 rounded-lg transition">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
-                ${tasksHtml}
-
-                <form onsubmit="event.preventDefault(); addRoutineTask('${group.id}');" class="pt-2 border-t border-slate-100 flex items-center gap-2">
-                  <input type="text"
-                         id="routine-task-input-${group.id}"
-                         placeholder="新增待辦項目..."
-                         class="flex-1 min-w-0 text-base px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-                  <button type="submit" class="px-4 py-2.5 text-sm font-semibold text-teal-700 bg-teal-50 active:bg-teal-100 border border-teal-200 rounded-xl transition shrink-0">
-                    + 新增
-                  </button>
-                </form>
-              </section>
-            `;
-          }).join('') + `</div>`
-        : '';
-
-      mainEl.innerHTML = `
-        <div class="space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-            <form onsubmit="event.preventDefault(); addRoutineGroup();" class="flex items-center gap-2">
-              <input type="text"
-                     id="newRoutineTitleInput"
-                     placeholder="新增大項目（如：上刀準備、查房）..."
-                     class="flex-1 min-w-0 text-base px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-              <button type="submit" class="px-4 py-2.5 text-sm font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-xl transition shadow-xs shrink-0">
-                + 新增
-              </button>
-            </form>
-          </div>
-
-          ${groupsHtml}
-        </div>
-      `;
-    }
-
-    function updatePatientFullNote(value) {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (patient) {
-        patient.fullNote = value;
+    function toggleRoutineItem(groupId, itemId) {
+      const group = appData.routines.find(r => r.id === groupId);
+      const item = group?.items.find(i => i.id === itemId);
+      if (item) {
+        item.checked = !item.checked;
         saveData();
+        renderRoutineMain();
       }
     }
 
-    // 渲染單一患者的整頁獨立筆記畫面
-    function renderPatientNoteMain() {
-      const mainEl = document.getElementById('mainContent');
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-
-      if (!patient) {
-        mainEl.innerHTML = `
-          <div class="flex flex-col items-center justify-center text-center py-20 px-4">
-            <h2 class="text-lg font-bold text-slate-800 mb-1">尚未選擇病患</h2>
-            <p class="text-sm text-slate-500 mb-5">請先新增或選擇一位病患以開啟專屬筆記。</p>
-            <button onclick="openAddPatientModal()" class="px-5 py-3 text-base font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-2xl shadow-xs">
-              + 新增第一位病患
-            </button>
-          </div>
-        `;
-        return;
-      }
-
-      mainEl.innerHTML = `
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col min-h-[calc(100vh-13.5rem)]">
-          <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2.5 h-2.5 rounded-full bg-teal-600 shrink-0"></span>
-              <h2 class="text-lg font-bold text-slate-900 truncate">${escapeHtml(patient.name)}</h2>
-            </div>
-            <button type="button"
-                    onclick="togglePatientNoteView()"
-                    class="px-3 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 active:bg-teal-100 border border-teal-200 rounded-xl transition shrink-0">
-              檢查清單
-            </button>
-          </div>
-          <textarea id="patientFullNoteTextarea"
-                    aria-label="${escapeHtml(patient.name)} 專屬筆記"
-                    oninput="updatePatientFullNote(this.value)"
-                    class="w-full flex-1 min-h-[55vh] text-base leading-relaxed text-slate-900 bg-slate-50/60 p-3.5 rounded-xl border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 resize-none">${escapeHtml(patient.fullNote || '')}</textarea>
-        </div>
-      `;
-    }
-
-    function changeCalendarMonth(offset) {
-      calendarMonthDate = new Date(calendarMonthDate.getFullYear(), calendarMonthDate.getMonth() + offset, 1);
-      renderCalendarMain();
-    }
-
-    function jumpToToday() {
-      const today = new Date();
-      selectedDateStr = formatDateKey(today);
-      calendarMonthDate = new Date(today.getFullYear(), today.getMonth(), 1);
-      renderCalendarMain();
-    }
-
-    function selectCalendarDate(dateStr) {
-      selectedDateStr = dateStr;
-      renderCalendarMain();
-    }
-
-    function addCalendarTodo() {
-      const input = document.getElementById('calendarTodoInput');
-      const patientSelect = document.getElementById('calendarTodoPatientSelect');
-      if (!input) return;
-      const text = input.value.trim();
-      if (!text) return;
-
-      const patientId = patientSelect ? patientSelect.value : '';
-      const patient = appData.patients.find(p => p.id === patientId);
-
-      if (!appData.calendarTodos[selectedDateStr]) {
-        appData.calendarTodos[selectedDateStr] = [];
-      }
-
-      appData.calendarTodos[selectedDateStr].push({
-        id: generateId(),
-        text: text,
-        patientId: patient ? patient.id : '',
-        patientName: patient ? patient.name : '',
-        done: false
-      });
-
-      saveData();
-      renderCalendarMain();
-      showToast('已加入當日待辦');
-      setTimeout(() => {
-        const nextInput = document.getElementById('calendarTodoInput');
-        if (nextInput) nextInput.focus();
-      }, 20);
-    }
-
-    function toggleCalendarTodo(todoId) {
-      toggleSyncedTodo(selectedDateStr, todoId);
-    }
-
-    function deleteCalendarTodo(todoId) {
-      deleteSyncedTodo(selectedDateStr, todoId);
-    }
-
-    // 同步切換日曆待辦勾選狀態（日曆排程與患者排程共用）
-    function toggleSyncedTodo(dateKey, todoId) {
-      try {
-        const list = appData.calendarTodos[dateKey];
-        if (!Array.isArray(list)) return;
-        const target = list.find(item => item.id === todoId);
-        if (!target) return;
-        target.done = !target.done;
+    function uncheckAllRoutineItems(groupId) {
+      const group = appData.routines.find(r => r.id === groupId);
+      if (group) {
+        group.items.forEach(i => { i.checked = false; });
         saveData();
-        renderAll();
-      } catch (err) {
-        console.error('切換待辦勾選狀態失敗:', err);
+        renderRoutineMain();
+        showToast(`已取消「${group.name}」所有勾選`);
       }
     }
 
-    // 同步刪除日曆待辦項目（日曆排程與患者排程共用）
-    function deleteSyncedTodo(dateKey, todoId) {
-      try {
-        const list = appData.calendarTodos[dateKey];
-        if (!Array.isArray(list)) return;
-        appData.calendarTodos[dateKey] = list.filter(item => item.id !== todoId);
-        if (appData.calendarTodos[dateKey].length === 0) {
-          delete appData.calendarTodos[dateKey];
-        }
+    function deleteRoutineItem(groupId, itemId) {
+      const group = appData.routines.find(r => r.id === groupId);
+      if (group) {
+        group.items = group.items.filter(i => i.id !== itemId);
         saveData();
-        renderAll();
-        showToast('已刪除待辦事項');
-      } catch (err) {
-        console.error('刪除待辦事項失敗:', err);
+        renderRoutineMain();
       }
     }
 
-    // 統計整合並渲染指定患者的排程清單（日期、事項與勾選同步）
-    function renderPatientScheduleMain() {
-      const mainEl = document.getElementById('mainContent');
-      if (!mainEl) return;
-
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (!patient) {
-        mainEl.innerHTML = `
-          <div class="flex flex-col items-center justify-center text-center py-20 px-4">
-            <h2 class="text-lg font-bold text-slate-800 mb-1">尚未選擇病患</h2>
-            <p class="text-sm text-slate-500 mb-5">請先新增或選擇一位病患以查看排程。</p>
-            <button onclick="openAddPatientModal()" class="px-5 py-3 text-base font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-2xl shadow-xs">
-              + 新增第一位病患
-            </button>
-          </div>
-        `;
-        return;
-      }
-
-      // 依日期彙整該患者的所有日曆待辦事項
-      const groupedByDate = [];
-      const sortedDates = Object.keys(appData.calendarTodos || {}).sort();
-      let totalCount = 0;
-      let doneCount = 0;
-
-      sortedDates.forEach(dateKey => {
-        const dayItems = (appData.calendarTodos[dateKey] || []).filter(
-          item => item.patientId === patient.id || (!item.patientId && item.patientName === patient.name)
-        );
-        if (dayItems.length > 0) {
-          totalCount += dayItems.length;
-          doneCount += dayItems.filter(i => i.done).length;
-          groupedByDate.push({ dateKey, items: dayItems });
-        }
-      });
-
-      const weekDayNames = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
-      const groupsHtml = groupedByDate.length > 0
-        ? `<div class="space-y-4">` + groupedByDate.map(({ dateKey, items }) => {
-            const [y, m, d] = dateKey.split('-');
-            const dateObj = new Date(Number(y), Number(m) - 1, Number(d));
-            const dateLabel = `${Number(m)}/${Number(d)} (${weekDayNames[dateObj.getDay()]})`;
-            const dayDone = items.filter(i => i.done).length;
-
-            const itemsHtml = items.map(todo => `
-              <div onclick="toggleSyncedTodo('${dateKey}', '${todo.id}')"
-                   class="flex items-center justify-between min-h-[48px] px-3.5 py-2.5 rounded-xl border cursor-pointer select-none transition-all ${
-                     todo.done
-                       ? 'bg-teal-50/90 border-teal-400 text-teal-950'
-                       : 'bg-white border-slate-200 active:bg-slate-50 text-slate-800'
-                   }">
-                <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                  <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${
-                    todo.done ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'
-                  }">
-                    ${todo.done ? `
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
-                      </svg>
-                    ` : ''}
-                  </div>
-                  <span class="text-base leading-snug break-words ${todo.done ? 'line-through text-teal-800/75 font-medium' : 'text-slate-900 font-medium'}">
-                    ${escapeHtml(todo.text)}
-                  </span>
-                </div>
-                <button type="button"
-                        onclick="event.stopPropagation(); deleteSyncedTodo('${dateKey}', '${todo.id}')"
-                        aria-label="刪除待辦"
-                        class="p-2 -mr-1 text-slate-400 active:text-rose-600 active:bg-rose-50 rounded-lg transition shrink-0">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                  </svg>
-                </button>
-              </div>
-            `).join('');
-
-            return `
-              <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-2.5">
-                <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <span class="text-sm font-bold text-slate-900">${dateLabel}</span>
-                  <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full">
-                    ${dayDone} / ${items.length} 完成
-                  </span>
-                </div>
-                <div class="space-y-2">
-                  ${itemsHtml}
-                </div>
-              </section>
-            `;
-          }).join('') + `</div>`
-        : `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-400">尚無指定此患者的日曆排程</div>`;
-
-      mainEl.innerHTML = `
-        <div class="space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex items-center justify-between">
-            <div class="min-w-0">
-              <h2 class="text-lg font-bold text-slate-900 truncate">${escapeHtml(patient.name)} 排程總覽</h2>
-              <p class="text-xs text-slate-500 mt-0.5">與日曆排程勾選狀態雙向同步</p>
-            </div>
-            <span class="text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full shrink-0">
-              ${doneCount} / ${totalCount} 完成
-            </span>
-          </div>
-          ${groupsHtml}
-        </div>
-      `;
+    // ==================== 資料管理與匯出 ====================
+    function openDataModal() {
+      const modal = document.getElementById('dataModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
-    // 渲染日曆排程與當日 To-Do List 畫面
-    function renderCalendarMain() {
-      const mainEl = document.getElementById('mainContent');
-      const year = calendarMonthDate.getFullYear();
-      const month = calendarMonthDate.getMonth();
-      const todayStr = formatDateKey(new Date());
-
-      const firstDayWeek = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-      const weekHeaders = ['日', '一', '二', '三', '四', '五', '六'].map(d =>
-        `<div class="text-center text-xs font-bold text-slate-400 py-1">${d}</div>`
-      ).join('');
-
-      let cellsHtml = '';
-      for (let i = 0; i < firstDayWeek; i++) {
-        cellsHtml += `<div class="h-11"></div>`;
-      }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const isSelected = dateKey === selectedDateStr;
-        const isToday = dateKey === todayStr;
-        const todos = appData.calendarTodos[dateKey] || [];
-        const hasTodos = todos.length > 0;
-        const hasPending = todos.some(t => !t.done);
-
-        cellsHtml += `
-          <button type="button"
-                  onclick="selectCalendarDate('${dateKey}')"
-                  class="h-11 rounded-xl flex flex-col items-center justify-center relative transition-all ${
-                    isSelected
-                      ? 'bg-teal-600 text-white font-bold shadow-xs'
-                      : isToday
-                        ? 'bg-teal-50 text-teal-800 font-bold border border-teal-200'
-                        : 'text-slate-700 active:bg-slate-100 font-medium'
-                  }">
-            <span class="text-sm leading-none">${day}</span>
-            ${hasTodos ? `
-              <span class="w-1.5 h-1.5 rounded-full mt-1 ${
-                isSelected ? 'bg-white' : (hasPending ? 'bg-amber-500' : 'bg-emerald-500')
-              }"></span>
-            ` : `<span class="w-1.5 h-1.5 mt-1"></span>`}
-          </button>
-        `;
-      }
-
-      const selectedTodos = appData.calendarTodos[selectedDateStr] || [];
-      const [selY, selM, selD] = selectedDateStr.split('-');
-      const selDateObj = new Date(Number(selY), Number(selM) - 1, Number(selD));
-      const weekDayNames = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
-      const displayDateTitle = `${Number(selM)}月${Number(selD)}日 (${weekDayNames[selDateObj.getDay()]})`;
-
-      const patientOptions = `<option value="" selected>不指定</option>` + appData.patients.map(p =>
-        `<option value="${p.id}">${escapeHtml(p.name)}</option>`
-      ).join('');
-
-      const todoListHtml = selectedTodos.length > 0
-        ? `<div class="space-y-2">` + selectedTodos.map(todo => `
-            <div onclick="toggleCalendarTodo('${todo.id}')"
-                 class="flex items-center justify-between min-h-[50px] px-3.5 py-2.5 rounded-xl border cursor-pointer select-none transition-all ${
-                   todo.done
-                     ? 'bg-teal-50/90 border-teal-400 text-teal-950'
-                     : 'bg-white border-slate-200 active:bg-slate-50 text-slate-800'
-                 }">
-              <div class="flex items-center gap-3 min-w-0 flex-1 pr-2">
-                <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${
-                  todo.done ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white'
-                }">
-                  ${todo.done ? `
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
-                    </svg>
-                  ` : ''}
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="text-base leading-snug break-words ${todo.done ? 'line-through text-teal-800/75 font-medium' : 'text-slate-900 font-medium'}">
-                    ${escapeHtml(todo.text)}
-                  </div>
-                  ${todo.patientName ? `
-                    <span class="inline-block mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                      ${escapeHtml(todo.patientName)}
-                    </span>
-                  ` : ''}
-                </div>
-              </div>
-              <button type="button"
-                      onclick="event.stopPropagation(); deleteCalendarTodo('${todo.id}')"
-                      aria-label="刪除待辦"
-                      class="p-2 -mr-1 text-slate-400 active:text-rose-600 active:bg-rose-50 rounded-lg transition shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-              </button>
-            </div>
-          `).join('') + `</div>`
-        : `<p class="text-sm text-slate-400 py-5 text-center">這天尚無待辦事項，可在下方新增</p>`;
-
-      mainEl.innerHTML = `
-        <div class="space-y-4">
-          <!-- 月曆卡片 -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-            <div class="flex items-center justify-between mb-3">
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="changeCalendarMonth(-1)" aria-label="上個月" class="p-2 text-slate-500 active:bg-slate-100 rounded-xl transition">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"></path>
-                  </svg>
-                </button>
-                <h2 class="text-base font-bold text-slate-900 px-1">${year} 年 ${month + 1} 月</h2>
-                <button type="button" onclick="changeCalendarMonth(1)" aria-label="下個月" class="p-2 text-slate-500 active:bg-slate-100 rounded-xl transition">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"></path>
-                  </svg>
-                </button>
-              </div>
-              <button type="button" onclick="jumpToToday()" class="px-3 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 active:bg-teal-100 border border-teal-200 rounded-xl transition">
-                回到今天
-              </button>
-            </div>
-
-            <div class="grid grid-cols-7 gap-1 mb-1">
-              ${weekHeaders}
-            </div>
-            <div class="grid grid-cols-7 gap-1">
-              ${cellsHtml}
-            </div>
-          </div>
-
-          <!-- 選定日期的 To-Do List 卡片 -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-base font-bold text-slate-900">${displayDateTitle} 待辦清單</h3>
-              <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
-                ${selectedTodos.filter(t => t.done).length} / ${selectedTodos.length} 完成
-              </span>
-            </div>
-
-            ${todoListHtml}
-
-            <!-- 新增當日待辦表單 -->
-            <form onsubmit="event.preventDefault(); addCalendarTodo();" class="pt-3 border-t border-slate-100 space-y-2">
-              <div class="flex items-center gap-2">
-                <select id="calendarTodoPatientSelect" class="text-sm px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 max-w-[130px] truncate">
-                  ${patientOptions}
-                </select>
-                <input type="text"
-                       id="calendarTodoInput"
-                       placeholder="輸入當日待辦事項..."
-                       class="flex-1 min-w-0 text-base px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-              </div>
-              <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-xl transition shadow-xs">
-                + 新增至 ${Number(selM)}/${Number(selD)} 待辦
-              </button>
-            </form>
-          </div>
-        </div>
-      `;
+    function closeDataModal() {
+      const modal = document.getElementById('dataModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
-    // 渲染頂部橫向病患切換標籤列（S25 拇指快速滑動切換）
-    function renderPatientTabs() {
-      const tabsEl = document.getElementById('patientTabs');
-
-      if (appData.patients.length === 0) {
-        tabsEl.innerHTML = `
-          <button onclick="openAddPatientModal()" class="px-3.5 py-2 text-sm font-semibold text-teal-700 bg-teal-50 rounded-full border border-teal-200">
-            + 新增第一位病患
-          </button>
-        `;
-        return;
-      }
-
-      tabsEl.innerHTML = appData.patients.map(p => {
-        const isSelected = !isCalendarView && p.id === selectedPatientId;
-        return `
-          <button onclick="selectPatient('${p.id}')"
-                  class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all shrink-0 ${
-                    isSelected
-                      ? 'bg-teal-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 active:bg-slate-200'
-                  }">
-            ${escapeHtml(p.name)}
-          </button>
-        `;
-      }).join('') + `
-        <button onclick="openAddPatientModal()" aria-label="新增病患" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 active:bg-teal-50 active:text-teal-700 flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
-          </svg>
-        </button>
-      `;
-    }
-
-    // 渲染主畫面（S25 單欄高可讀性卡片佈局）
-    function renderMain() {
-      const mainEl = document.getElementById('mainContent');
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-
-      if (!patient) {
-        mainEl.innerHTML = `
-          <div class="flex flex-col items-center justify-center text-center py-20 px-4">
-            <div class="w-16 h-16 rounded-2xl bg-white text-slate-400 flex items-center justify-center mb-4 shadow-2xs border border-slate-200">
-              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
-              </svg>
-            </div>
-            <h2 class="text-lg font-bold text-slate-800 mb-1">尚未選擇病患</h2>
-            <p class="text-sm text-slate-500 mb-5">點擊下方「新增病患」建立第一筆臨床追蹤清單。</p>
-            <button onclick="openAddPatientModal()" class="px-5 py-3 text-base font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-2xl shadow-xs">
-              + 新增第一位病患
-            </button>
-          </div>
-        `;
-        return;
-      }
-
-      let categoriesHtml = '';
-      if (patient.categories.length === 0) {
-        isReorderMode = false;
-        categoriesHtml = `
-          <div class="bg-white border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center">
-            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-              </svg>
-            </div>
-            <h3 class="text-base font-bold text-slate-800 mb-1">尚未建立檢查分類</h3>
-            <p class="text-sm text-slate-500 mb-5">可直接套用檢查套組，或手動建立分類。</p>
-            <div class="flex flex-col gap-2.5">
-              ${appData.templates.length > 0 ? `
-                <button onclick="applyTemplateToCurrent('${appData.templates[0].id}')" class="w-full py-3 text-base font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                  </svg>
-                  一鍵套用「${escapeHtml(appData.templates[0].name)}」
-                </button>
-              ` : ''}
-              <button onclick="openAddCategoryModal()" class="w-full py-3 text-base font-medium text-slate-700 bg-slate-100 active:bg-slate-200 rounded-xl transition">
-                + 自訂新增分類
-              </button>
-            </div>
-          </div>
-        `;
-      } else {
-        categoriesHtml = `<div id="categoriesContainer" class="space-y-4">` + patient.categories.map((cat, idx) => {
-          const isCollapsed = isReorderMode ? true : Boolean(collapsedCategories[cat.id]);
-          const hasNote = cat.note && cat.note.trim().length > 0;
-
-          // S25 手機版單欄大觸控區塊
-          const tasksHtml = cat.tasks.length > 0
-            ? `<div class="space-y-2">` + cat.tasks.map(task => `
-                <div onclick="toggleTask('${cat.id}', '${task.id}')"
-                     class="flex items-center justify-between min-h-[50px] px-3.5 py-2.5 rounded-xl border cursor-pointer select-none transition-all ${
-                       task.done
-                         ? 'bg-teal-50/90 border-teal-400 text-teal-950 shadow-2xs'
-                         : 'bg-white border-slate-200 active:bg-slate-50 text-slate-800'
-                     }">
-                  <div class="flex items-center gap-3.5 min-w-0 flex-1 pr-2">
-                    <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${
-                      task.done
-                        ? 'bg-teal-600 border-teal-600 text-white'
-                        : 'border-slate-300 bg-white'
-                    }">
-                      ${task.done ? `
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                      ` : ''}
-                    </div>
-                    <span class="text-base leading-snug whitespace-nowrap ${task.done ? 'text-teal-950 font-semibold' : 'text-slate-800 font-medium'}">
-                      ${escapeHtml(task.name)}
-                    </span>
-                  </div>
-                  ${isEditMode ? `
-                    <button type="button"
-                            onclick="event.stopPropagation(); deleteTask('${cat.id}', '${task.id}')"
-                            aria-label="刪除此項目"
-                            class="p-2 -mr-1 text-rose-500 active:text-rose-700 active:bg-rose-50 rounded-lg transition shrink-0">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                      </svg>
-                    </button>
-                  ` : ''}
-                </div>
-              `).join('') + `</div>`
-            : `<p class="text-sm text-slate-400 py-2 text-center">尚無細項，請在下方新增</p>`;
-
-          return `
-            <section data-cat-id="${cat.id}"
-                     data-cat-index="${idx}"
-                     ${isReorderMode ? 'draggable="true"' : ''}
-                     class="category-card bg-white rounded-2xl border ${isReorderMode ? 'border-teal-400 shadow-sm' : 'border-slate-200 shadow-2xs'} overflow-hidden transition-all">
-              <!-- 分類標題列 -->
-              <div ${isReorderMode ? '' : `onclick="toggleCategoryCollapse('${cat.id}')"`}
-                   class="px-4 py-3.5 ${isReorderMode ? 'bg-teal-50/50' : 'bg-slate-50/90 active:bg-slate-100'} border-b ${isCollapsed ? 'border-transparent' : 'border-slate-200/80'} flex items-center justify-between gap-2.5 ${isReorderMode ? '' : 'cursor-pointer'} transition select-none">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  ${isReorderMode ? `
-                    <div class="drag-handle p-1 -ml-1 text-teal-600 touch-none shrink-0">
-                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 8h16M4 16h16"></path>
-                      </svg>
-                    </div>
-                  ` : `
-                    <svg class="w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0 ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                  `}
-                  <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(cat.name)}</h3>
-                  ${hasNote ? `
-                    <span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 shrink-0">
-                      已填備註
-                    </span>
-                  ` : ''}
-                </div>
-
-                <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                  ${isReorderMode ? `
-                    <span class="text-xs font-semibold text-teal-700 bg-teal-100 px-2.5 py-1 rounded-lg">上下拖拉</span>
-                  ` : `
-                    <button type="button" onclick="confirmDeleteCategory('${cat.id}')" aria-label="刪除此分類" class="p-2 -mr-1 text-slate-400 active:text-rose-600 rounded-lg transition">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                      </svg>
-                    </button>
-                  `}
-                </div>
-              </div>
-
-              <!-- 分類展開內容 -->
-              ${!isCollapsed ? `
-                <div class="p-4 space-y-4">
-                  <textarea id="cat-note-${cat.id}"
-                            aria-label="${escapeHtml(cat.name)} 備註"
-                            rows="2"
-                            oninput="updateCategoryNote('${cat.id}', this.value)"
-                            class="w-full text-base bg-amber-50/70 text-slate-900 px-3 py-2.5 rounded-xl border border-amber-200/90 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 resize-y">${escapeHtml(cat.note)}</textarea>
-
-                  <!-- 項目多選區 -->
-                  <div>
-                    ${tasksHtml}
-                  </div>
-
-                  <!-- 快速新增細項列 -->
-                  <form onsubmit="event.preventDefault(); addTask('${cat.id}');" class="pt-2 border-t border-slate-100 flex items-center gap-2">
-                    <input type="text"
-                           id="new-task-input-${cat.id}"
-                           placeholder="新增細項..."
-                           class="flex-1 min-w-0 text-base px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-                    <button type="submit" class="px-4 py-2.5 text-sm font-semibold text-teal-700 bg-teal-50 active:bg-teal-100 border border-teal-200 rounded-xl transition shrink-0">
-                      + 新增
-                    </button>
-                  </form>
-                </div>
-              ` : ''}
-            </section>
-          `;
-        }).join('') + `</div>`;
-      }
-
-      mainEl.innerHTML = `
-        <div class="space-y-4">
-          <!-- 病患資訊卡片（手機緊湊版） -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <input type="text"
-                     value="${escapeHtml(patient.name)}"
-                     onchange="renamePatient(this.value)"
-                     aria-label="病患名稱"
-                     class="text-xl font-bold text-slate-900 bg-transparent border-b border-transparent focus:border-teal-600 focus:outline-none px-0.5 py-0.5 flex-1 min-w-0">
-              <button onclick="confirmDeletePatient()" aria-label="刪除此病患" class="p-2 text-slate-400 active:text-rose-600 active:bg-rose-50 rounded-xl transition shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                </svg>
-              </button>
-            </div>
-
-            <!-- 病患小事項備註與範本工具列 -->
-            <div class="flex items-center gap-2 pt-1">
-              <input type="text"
-                     value="${escapeHtml(patient.note || '')}"
-                     oninput="updatePatientNote(this.value)"
-                     aria-label="患者小事項備註"
-                     class="flex-1 min-w-0 text-sm px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-              ${appData.templates.length > 0 ? `
-                <button onclick="openApplyTemplateModal()" class="px-3 py-2 text-xs font-semibold text-white bg-teal-600 active:bg-teal-700 rounded-xl transition shrink-0">
-                  套用範本
-                </button>
-              ` : ''}
-              <button onclick="openSaveTemplateModal()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 rounded-xl transition shrink-0">
-                存為範本
-              </button>
-            </div>
-          </div>
-
-          <!-- 分類區塊操作列 -->
-          <div class="flex items-center justify-between pt-1">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">檢查分類 (${patient.categories.length})</h2>
-            <div class="flex items-center gap-2">
-              ${!isReorderMode ? `
-                <button onclick="toggleEditMode()"
-                        class="px-3 py-1.5 text-xs font-semibold whitespace-nowrap rounded-xl transition flex items-center gap-1 border ${
-                          isEditMode
-                            ? 'text-white bg-amber-600 border-amber-600 shadow-xs'
-                            : 'text-slate-700 bg-white active:bg-slate-100 border-slate-300'
-                        }">
-                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                  </svg>
-                  ${isEditMode ? '完成編輯' : '編輯'}
-                </button>
-              ` : ''}
-              ${patient.categories.length > 1 ? `
-                <button onclick="toggleReorderMode()"
-                        class="px-3 py-1.5 text-xs font-semibold whitespace-nowrap rounded-xl transition flex items-center gap-1 border ${
-                          isReorderMode
-                            ? 'text-white bg-teal-600 border-teal-600 shadow-xs'
-                            : 'text-slate-700 bg-white active:bg-slate-100 border-slate-300'
-                        }">
-                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path>
-                  </svg>
-                  ${isReorderMode ? '完成排序' : '調整順序'}
-                </button>
-              ` : ''}
-              ${!isReorderMode ? `
-                <button onclick="openAddCategoryModal()" class="px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-teal-700 bg-teal-50 active:bg-teal-100 border border-teal-200 rounded-xl transition flex items-center gap-1">
-                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                  </svg>
-                  新增分類
-                </button>
-              ` : ''}
-            </div>
-          </div>
-
-          <!-- 分類卡片區 -->
-          ${categoriesHtml}
-        </div>
-      `;
-
-      if (isReorderMode) {
-        setupCategoryDragAndDrop();
-      }
-    }
-
-    function selectPatient(id) {
-      selectedPatientId = id;
-      isCalendarView = false;
-      isReorderMode = false;
-      isEditMode = false;
-      renderAll();
-    }
-
-    function toggleEditMode() {
-      isEditMode = !isEditMode;
-      renderMain();
-      if (isEditMode) {
-        showToast('已進入編輯模式，可刪除項目');
-      } else {
-        showToast('已結束編輯模式');
-      }
-    }
-
-    function toggleReorderMode() {
-      isReorderMode = !isReorderMode;
-      if (isReorderMode) isEditMode = false;
-      renderMain();
-      if (isReorderMode) {
-        showToast('請上下拖拉分類卡片調整順序');
-      } else {
-        showToast('已儲存新的分類順序');
-      }
-    }
-
-    function setupCategoryDragAndDrop() {
-      const container = document.getElementById('categoriesContainer');
-      if (!container) return;
-
-      let draggedId = null;
-      const cards = container.querySelectorAll('.category-card');
-
-      cards.forEach(card => {
-        card.addEventListener('dragstart', (e) => {
-          draggedId = card.dataset.catId;
-          card.classList.add('opacity-50', 'scale-[0.99]');
-          e.dataTransfer.effectAllowed = 'move';
-          e.dataTransfer.setData('text/plain', draggedId);
-        });
-
-        card.addEventListener('dragend', () => {
-          card.classList.remove('opacity-50', 'scale-[0.99]');
-          cards.forEach(c => c.classList.remove('ring-2', 'ring-teal-500'));
-          draggedId = null;
-        });
-
-        card.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'move';
-          if (card.dataset.catId !== draggedId) {
-            card.classList.add('ring-2', 'ring-teal-500');
-          }
-        });
-
-        card.addEventListener('dragleave', () => {
-          card.classList.remove('ring-2', 'ring-teal-500');
-        });
-
-        card.addEventListener('drop', (e) => {
-          e.preventDefault();
-          card.classList.remove('ring-2', 'ring-teal-500');
-          const targetId = card.dataset.catId;
-          if (draggedId && targetId && draggedId !== targetId) {
-            moveCategoryOrder(draggedId, targetId);
-          }
-        });
-
-        let currentTargetId = null;
-
-        card.addEventListener('touchstart', (e) => {
-          if (e.touches.length !== 1) return;
-          draggedId = card.dataset.catId;
-          card.classList.add('opacity-60', 'ring-2', 'ring-teal-500');
-        }, { passive: true });
-
-        card.addEventListener('touchmove', (e) => {
-          if (!draggedId) return;
-          e.preventDefault();
-          const touchY = e.touches[0].clientY;
-          const elemBelow = document.elementFromPoint(e.touches[0].clientX, touchY);
-          const targetCard = elemBelow ? elemBelow.closest('.category-card') : null;
-
-          cards.forEach(c => {
-            if (c.dataset.catId !== draggedId) {
-              c.classList.remove('ring-2', 'ring-teal-500');
-            }
-          });
-
-          if (targetCard && targetCard.dataset.catId !== draggedId) {
-            currentTargetId = targetCard.dataset.catId;
-            targetCard.classList.add('ring-2', 'ring-teal-500');
-          } else {
-            currentTargetId = null;
-          }
-        }, { passive: false });
-
-        card.addEventListener('touchend', () => {
-          card.classList.remove('opacity-60', 'ring-2', 'ring-teal-500');
-          cards.forEach(c => c.classList.remove('ring-2', 'ring-teal-500'));
-          if (draggedId && currentTargetId && draggedId !== currentTargetId) {
-            moveCategoryOrder(draggedId, currentTargetId);
-          }
-          draggedId = null;
-          currentTargetId = null;
+    function copySummaryToClipboard() {
+      const p = getActivePatient();
+      if (!p) return;
+      const lines = [`【${p.name} 檢驗追蹤進度】${p.note ? ` (${p.note})` : ''}`];
+      p.categories.forEach(c => {
+        const checkedCount = c.items.filter(i => i.checked).length;
+        lines.push(`\n■ ${c.name} (${checkedCount}/${c.items.length})`);
+        c.items.forEach(i => {
+          lines.push(`  ${i.checked ? '[v]' : '[ ]'} ${i.name}`);
         });
       });
-    }
+      const text = lines.join('\n');
 
-    function moveCategoryOrder(fromCatId, toCatId) {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (!patient) return;
-
-      const fromIndex = patient.categories.findIndex(c => c.id === fromCatId);
-      const toIndex = patient.categories.findIndex(c => c.id === toCatId);
-      if (fromIndex === -1 || toIndex === -1) return;
-
-      const [movedItem] = patient.categories.splice(fromIndex, 1);
-      patient.categories.splice(toIndex, 0, movedItem);
-
-      saveData();
-      renderMain();
-    }
-
-    function renamePatient(newName) {
-      const trimmed = newName.trim();
-      if (!trimmed) return;
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (patient && patient.name !== trimmed) {
-        patient.name = trimmed;
-        Object.values(appData.calendarTodos || {}).forEach(list => {
-          list.forEach(item => {
-            if (item.patientId === patient.id) {
-              item.patientName = trimmed;
-            }
-          });
-        });
-        saveData();
-        renderPatientTabs();
-        showToast('已更新病患名稱');
-      }
-    }
-
-    function updatePatientNote(value) {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (patient) {
-        patient.note = value;
-        saveData();
-      }
-    }
-
-    function toggleCategoryCollapse(catId) {
-      collapsedCategories[catId] = !collapsedCategories[catId];
-      renderMain();
-    }
-
-    function updateCategoryNote(catId, value) {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (!patient) return;
-      const cat = patient.categories.find(c => c.id === catId);
-      if (cat) {
-        cat.note = value;
-        saveData();
-      }
-    }
-
-    function toggleTask(catId, taskId) {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (!patient) return;
-      const cat = patient.categories.find(c => c.id === catId);
-      if (!cat) return;
-      const task = cat.tasks.find(t => t.id === taskId);
-      if (task) {
-        task.done = !task.done;
-        saveData();
-        renderMain();
-      }
-    }
-
-    function addTask(catId) {
-      const input = document.getElementById(`new-task-input-${catId}`);
-      if (!input) return;
-      const name = input.value.trim();
-      if (!name) return;
-
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (!patient) return;
-      const cat = patient.categories.find(c => c.id === catId);
-      if (!cat) return;
-
-      cat.tasks.push({
-        id: generateId(),
-        name: name,
-        done: false
-      });
-      saveData();
-      renderMain();
-      showToast(`已新增「${name}」`);
-      setTimeout(() => {
-        const nextInput = document.getElementById(`new-task-input-${catId}`);
-        if (nextInput) nextInput.focus();
-      }, 20);
-    }
-
-    function deleteTask(catId, taskId) {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (!patient) return;
-      const cat = patient.categories.find(c => c.id === catId);
-      if (!cat) return;
-      cat.tasks = cat.tasks.filter(t => t.id !== taskId);
-      saveData();
-      renderMain();
-      showToast('已刪除項目');
-    }
-
-    function openModal(id) {
-      const el = document.getElementById(id);
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-    }
-
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    }
-
-    function openAddPatientModal() {
-      const nextNum = String(appData.patients.length + 1).padStart(2, '0');
-      const nameInput = document.getElementById('newPatientNameInput');
-      nameInput.value = `Patient ${nextNum}`;
-
-      const select = document.getElementById('newPatientTemplateSelect');
-      select.innerHTML = `<option value="">空白（無預設分類）</option>` +
-        appData.templates.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
-
-      openModal('addPatientModal');
-      setTimeout(() => nameInput.select(), 50);
-    }
-
-    function confirmAddPatient() {
-      const name = document.getElementById('newPatientNameInput').value.trim();
-      if (!name) return;
-      const tplId = document.getElementById('newPatientTemplateSelect').value;
-
-      const newPatient = {
-        id: generateId(),
-        name: name,
-        note: '',
-        fullNote: '',
-        categories: []
-      };
-
-      if (tplId) {
-        const tpl = appData.templates.find(t => t.id === tplId);
-        if (tpl) {
-          newPatient.categories = tpl.categories.map(c => {
-            const catId = generateId();
-            collapsedCategories[catId] = true;
-            return {
-              id: catId,
-              name: c.name,
-              note: c.note || '',
-              tasks: c.tasks.map(t => ({
-                id: generateId(),
-                name: t.name,
-                done: false
-              }))
-            };
-          });
-        }
-      }
-
-      appData.patients.push(newPatient);
-      selectedPatientId = newPatient.id;
-      isCalendarView = false;
-      saveData();
-      closeModal('addPatientModal');
-      renderAll();
-      showToast(`已新增病患「${name}」`);
-    }
-
-    function openAddCategoryModal() {
-      if (isCalendarView) {
-        isCalendarView = false;
-        renderAll();
-      }
-      const input = document.getElementById('newCategoryNameInput');
-      input.value = '';
-      openModal('addCategoryModal');
-      setTimeout(() => input.focus(), 50);
-    }
-
-    function confirmAddCategory() {
-      const name = document.getElementById('newCategoryNameInput').value.trim();
-      if (!name) return;
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (!patient) return;
-
-      patient.categories.push({
-        id: generateId(),
-        name: name,
-        note: '',
-        tasks: []
-      });
-      saveData();
-      closeModal('addCategoryModal');
-      renderMain();
-      showToast(`已新增分類「${name}」`);
-    }
-
-    function openApplyTemplateModal() {
-      const select = document.getElementById('applyTemplateSelect');
-      if (!select || appData.templates.length === 0) return;
-      select.innerHTML = appData.templates.map(tpl =>
-        `<option value="${tpl.id}">${escapeHtml(tpl.name)}</option>`
-      ).join('');
-      openModal('applyTemplateModal');
-    }
-
-    function applySelectedTemplate() {
-      const select = document.getElementById('applyTemplateSelect');
-      if (!select) return;
-      closeModal('applyTemplateModal');
-      applyTemplateToCurrent(select.value);
-    }
-
-    function applyTemplateToCurrent(tplId) {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      const tpl = appData.templates.find(t => t.id === tplId);
-      if (!patient || !tpl) return;
-
-      const clonedCategories = tpl.categories.map(c => {
-        const catId = generateId();
-        collapsedCategories[catId] = true;
-        return {
-          id: catId,
-          name: c.name,
-          note: c.note || '',
-          tasks: c.tasks.map(t => ({
-            id: generateId(),
-            name: t.name,
-            done: false
-          }))
-        };
-      });
-
-      patient.categories.push(...clonedCategories);
-      saveData();
-      renderMain();
-      showToast(`已套用「${tpl.name}」`);
-    }
-
-    function openSaveTemplateModal() {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (!patient || patient.categories.length === 0) {
-        showToast('尚無分類可儲存為範本');
-        return;
-      }
-      const input = document.getElementById('newTemplateNameInput');
-      input.value = `${patient.name} 檢查範本`;
-      openModal('saveTemplateModal');
-      setTimeout(() => input.select(), 50);
-    }
-
-    function confirmSaveTemplate() {
-      const name = document.getElementById('newTemplateNameInput').value.trim();
-      if (!name) return;
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (!patient) return;
-
-      appData.templates.push({
-        id: generateId(),
-        name: name,
-        categories: patient.categories.map(c => ({
-          name: c.name,
-          note: '',
-          tasks: c.tasks.map(t => ({ name: t.name }))
-        }))
-      });
-      saveData();
-      closeModal('saveTemplateModal');
-      renderMain();
-      showToast(`已儲存範本「${name}」`);
-    }
-
-    let pendingConfirmAction = null;
-    function showConfirmDialog(title, desc, actionBtnText, onConfirm) {
-      document.getElementById('confirmDialogTitle').textContent = title;
-      document.getElementById('confirmDialogDesc').textContent = desc;
-      const btn = document.getElementById('confirmDialogActionBtn');
-      btn.textContent = actionBtnText;
-      pendingConfirmAction = onConfirm;
-      btn.onclick = () => {
-        if (pendingConfirmAction) pendingConfirmAction();
-        closeModal('confirmDialogModal');
-      };
-      openModal('confirmDialogModal');
-    }
-
-    function confirmDeletePatient() {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      if (!patient) return;
-      showConfirmDialog(
-        '刪除病患資料',
-        `確定要刪除「${patient.name}」及其所有檢查紀錄嗎？`,
-        '確定刪除',
-        () => {
-          appData.patients = appData.patients.filter(p => p.id !== selectedPatientId);
-          selectedPatientId = appData.patients.length > 0 ? appData.patients[0].id : null;
-          saveData();
-          renderAll();
-          showToast('已刪除病患');
-        }
-      );
-    }
-
-    function confirmDeleteCategory(catId) {
-      const patient = appData.patients.find(p => p.id === selectedPatientId);
-      const cat = patient ? patient.categories.find(c => c.id === catId) : null;
-      const catName = cat ? cat.name : '此分類';
-      showConfirmDialog(
-        '刪除分類',
-        `確定要刪除「${catName}」分類及其所有備註與項目嗎？`,
-        '刪除分類',
-        () => {
-          const currentPatient = appData.patients.find(p => p.id === selectedPatientId);
-          if (!currentPatient) return;
-          currentPatient.categories = currentPatient.categories.filter(c => c.id !== catId);
-          saveData();
-          renderMain();
-          showToast(`已刪除「${catName}」`);
-        }
-      );
-    }
-
-    function openResetModal() {
-      showConfirmDialog(
-        '重置為預設初始資料',
-        '將清除目前本機修改並還原為初始資料，確定要重置嗎？',
-        '確定重置',
-        () => {
-          appData = normalizeData(DEFAULT_DATA);
-          selectedPatientId = appData.patients[0].id;
-          isCalendarView = false;
-          isPatientNoteView = false;
-          isPatientScheduleView = false;
-          collapseAllCategories();
-          saveData();
-          renderAll();
-          showToast('已重置為初始資料');
-        }
-      );
-    }
-
-    function openJsonModal(mode) {
-      const titleEl = document.getElementById('jsonModalTitle');
-      const descEl = document.getElementById('jsonModalDesc');
-      const textarea = document.getElementById('jsonTextarea');
-      const errorEl = document.getElementById('jsonErrorMsg');
-      const importBtn = document.getElementById('confirmImportBtn');
-
-      errorEl.classList.add('hidden');
-
-      if (mode === 'export') {
-        titleEl.textContent = '匯出 / 檢視 JSON';
-        descEl.textContent = '可直接複製備份或下載為 .json 檔案。';
-        textarea.value = JSON.stringify(appData, null, 2);
-        importBtn.classList.add('hidden');
-      } else {
-        titleEl.textContent = '匯入 JSON 資料';
-        descEl.textContent = '請貼上 JSON 資料（舊版 task.note 也會自動合併至分類頂部備註欄）。';
-        textarea.value = '';
-        textarea.placeholder = '';
-        importBtn.classList.remove('hidden');
-      }
-
-      openModal('jsonModal');
-      if (mode === 'import') {
-        setTimeout(() => textarea.focus(), 50);
-      }
-    }
-
-    function confirmImportJson() {
-      const textarea = document.getElementById('jsonTextarea');
-      const errorEl = document.getElementById('jsonErrorMsg');
-      try {
-        const parsed = JSON.parse(textarea.value);
-        if (!parsed || !Array.isArray(parsed.patients)) {
-          throw new Error('JSON 格式不正確：缺少 "patients" 陣列');
-        }
-        appData = normalizeData(parsed);
-        selectedPatientId = appData.patients.length > 0 ? appData.patients[0].id : null;
-        collapseAllCategories();
-        saveData();
-        closeModal('jsonModal');
-        renderAll();
-        showToast('成功匯入 JSON 資料');
-      } catch (err) {
-        errorEl.textContent = '解析失敗：' + err.message;
-        errorEl.classList.remove('hidden');
-      }
-    }
-
-    function copyJsonToClipboard() {
-      const textarea = document.getElementById('jsonTextarea');
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
       textarea.select();
       try {
         document.execCommand('copy');
-        showToast('已複製 JSON');
+        showToast('已複製進度摘要至剪貼簿');
       } catch (e) {
-        showToast('複製失敗，請手動選取');
+        showToast('複製失敗');
       }
+      document.body.removeChild(textarea);
+      closeDataModal();
     }
 
-    function downloadJsonFile() {
-      const dataStr = JSON.stringify(appData, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `clinical_checklist_${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('已下載 JSON 檔案');
-    }
-
-    function escapeHtml(str) {
-      if (typeof str !== 'string') return '';
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    function resetToDefaultData() {
+      appData = normalizeData(null);
+      saveData();
+      closeDataModal();
+      renderAll();
+      showToast('已重置為預設資料');
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
